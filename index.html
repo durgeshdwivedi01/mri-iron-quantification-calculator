@@ -30,9 +30,9 @@
   </div>
 
 
-  <div class="two"><div><label for="label">Study code (no patient names)</label><input type="text" id="label" maxlength="60"></div><div><label for="edate">Examination date</label><input type="date" id="edate"></div></div>
-  <label for="seq">Sequence</label><input type="text" id="seq" maxlength="120" placeholder="Multi-echo gradient echo, breath-hold">
-  <p class="note" style="margin-top:5px">Optional. These stay on this device.</p>
+  <div class="two"><div><label for="label">Patient name or study code</label><input type="text" id="label" maxlength="60"></div><div><label for="edate">Examination date</label><input type="date" id="edate"></div></div>
+  <div class="two"><div><label for="scanner">Scanner</label><input type="text" id="scanner" maxlength="60" list="scanners" placeholder="3T MRI system"><datalist id="scanners"><option value="3T Philips Elition X"><option value="3T Siemens MAGNETOM Vida"><option value="3T MRI system"><option value="1.5T MRI system"></datalist></div><div><label for="seq">Sequence name</label><input type="text" id="seq" maxlength="80" placeholder="m-FFE"></div></div>
+  <p class="note" id="scanNote">Optional. These details stay on this device and are not sent anywhere.</p>
 
   <h2 class="step"><span>2</span>Measurements</h2>
   <div id="signalBox">
@@ -67,13 +67,14 @@
   </details>
 
   <h2 class="step"><span>4</span>Report</h2>
-  <label class="check" id="eqvRow"><input type="checkbox" id="eqv"> Include the 1.5 T equivalent in the clinical report</label>
+  <div class="two"><div><label for="inst">Institution</label><input type="text" id="inst" maxlength="100"></div><div><label for="doc">Reporting radiologist</label><input type="text" id="doc" maxlength="80"></div></div>
+  <label class="check" id="eqvRow"><input type="checkbox" id="eqv"> Include the 1.5 T equivalent in the short report</label>
 </div>
 <div id="out" aria-live="polite"></div>
 </div>
 </section>
 
-<section class="view" id="v-report"><div class="row noprint"><button id="repBack">Back to calculator</button><button id="repPrint" class="main">Print or save as PDF</button><button id="repSave">Download as web page</button><button id="repCopy">Copy text</button></div><div id="report"></div></section>
+<section class="view" id="v-report"><div class="row noprint"><button id="repBack">Back to calculator</button><button id="repPrint" class="main">Save as PDF or print</button><button id="repSave">Download as web page</button><button id="repCopy">Copy text</button></div><p class="note noprint">In the print window, choose <b>Save as PDF</b> as the printer.</p><div id="report"></div></section>
 
 <section class="view" id="v-roi">
 <h2>Where to draw the ROIs</h2>
@@ -157,7 +158,9 @@
 <section class="view" id="v-faq">
 <h2>Help and FAQ</h2>
 <h3 style="margin-top:0">Five steps</h3>
-<ol><li>Choose organ, field strength, and ROI signals or map values.</li><li>Paste or open the data. Check slice and ROI names.</li><li>Look at the images and answer the image check.</li><li>Read the quality banner before the number. Red means no grade may be reported.</li><li>Open the clinical or technical report, then print it or save it as PDF.</li></ol>
+<ol><li>Choose organ, field strength, and ROI signals or map values.</li><li>Paste or open the data. Check slice and ROI names.</li><li>Look at the images and answer the image check.</li><li>Read the quality banner before the number. Red means no grade may be reported.</li><li>Open the short or full report, then save it as PDF or print it.</li></ol>
+<h3>Blank report templates (PDF)</h3><p>Fillable on screen, for writing a report by hand.</p>
+<div class="row"><a class="btn" href="templates/Liver_iron_short_report.pdf" download>Liver, short</a><a class="btn" href="templates/Liver_iron_full_report.pdf" download>Liver, full</a><a class="btn" href="templates/Heart_iron_short_report.pdf" download>Heart, short</a><a class="btn" href="templates/Heart_iron_full_report.pdf" download>Heart, full</a></div>
 <div id="faq"></div>
 </section>
 

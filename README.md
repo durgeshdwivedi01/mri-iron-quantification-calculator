@@ -15,7 +15,7 @@ Estimates liver and heart iron from multi-echo T2* MRI at 1.5 T and 3 T. It says
 - Reads pasted Excel cells, `.csv` (including Philips ROI exports) and `.xlsx`.
 - Reports T2*, R2*, LIC or MIC, a plausible range, and a published grade.
 - Gives no grade when data or images are not good enough, and explains why and what to do.
-- Makes a one-page clinical report and a detailed technical report.
+- Makes a short report and a full report, for liver or heart, to save as PDF. Blank fillable templates are in `templates/`.
 - Shows how much the answer depends on the fitting model and the calibration.
 - Runs entirely in the browser. The page's security policy blocks all outgoing connections.
 
@@ -35,6 +35,7 @@ Estimates liver and heart iron from multi-echo T2* MRI at 1.5 T and 3 T. It says
 | `docs/limitations.md` | Known limitations |
 | `RELEASE_NOTES.md` | What changed, results, rollback |
 | `examples/` | Synthetic datasets |
+| `templates/` | Blank fillable PDF report templates |
 | `tests/`, `tools/` | Tests, simulation, workbook builder |
 
 ## Run it

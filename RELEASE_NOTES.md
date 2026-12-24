@@ -4,7 +4,13 @@ Released 25 December 2026. Developed by Durgesh K. Dwivedi.
 
 > **The new liver method is experimental and has been tested in simulation only. Clinical validation is pending.** Not a medical device. Not for diagnosis or treatment decisions.
 
-## New
+## Update 3.1.1 (25 December 2026)
+- **Short and full reports** replace the clinical and technical reports. They use a standard radiology layout, list every reference range, and switch between liver and heart wording automatically.
+- Optional scanner, institution and radiologist fields. Patient details stay in the browser and are kept out of file names.
+- Blank fillable PDF templates in `templates/`.
+- **No calculation changed.** `assets/engine.js` and `assets/liver-auto.js` are identical to 3.1.0.
+
+## New in 3.1.0
 - **Auto 3.1 liver fitting,** recommended but experimental. It finds a late plateau from the last echo backward, models it when the data support it, tests for common faults, and refuses a grade when the data are inadequate.
 - **Slices and ROIs.** Up to 18 ROIs, each with a slice and ROI name. Duplicates must be confirmed. ROIs that were left out, unmeasurable or removed are disclosed.
 - **Required image check,** including the mean **muscle signal on the first echo**. No Normal or Borderline liver grade from ROI signals is shown without it.
