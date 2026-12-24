@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MRI iron calculator</title>
+<meta name="claude:search" content="Calculator for liver and heart iron from multi-echo MRI. Enter echo times and ROI signals, or a T2* or R2* value, at 1.5 T or 3 T. It fits the decay, estimates iron concentration, checks data quality and refuses to grade unreliable data. Includes ROI drawings, acquisition guidance and references.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Transparent, referenced calculator for liver and myocardial iron from multi-echo MRI at 1.5 T and 3 T. Runs entirely in your browser.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="wrap">
+<h1>MRI iron quantification calculator</h1>
+<p>Liver and heart iron from multi-echo T2* data at 1.5 T and 3 T. Your data never leaves this browser.</p>
+<nav aria-label="Sections">
+<a href="#calculator">Calculator</a><a href="#roi">ROI placement</a><a href="#acquisition">Acquisition</a><a href="#ranges">Reference ranges</a><a href="#methods">Methods</a><a href="#validation">Validation</a><a href="#faq">Help and FAQ</a><a href="#about">References and limits</a>
+</nav></div></header>
+<main class="wrap">
+
+<section class="view" id="v-calculator">
+<div class="bench">
+<div>
+  <div class="two">
+    <div><span class="lab">Organ</span><div class="seg"><label><input type="radio" name="organ" id="organ-liver" value="liver" checked><span>Liver</span></label><label><input type="radio" name="organ" id="organ-heart" value="heart"><span>Heart</span></label></div></div>
+    <div><label for="field">Scanner field strength</label><select id="field"><option value="" disabled>Choose…</option><option value="1.5">1.5 T</option><option value="3">3.0 T</option><option value="2.89">2.89 T (some Siemens "3 T")</option></select></div>
+  </div>
+  <div class="seg" style="margin-bottom:14px" role="group" aria-label="Kind of input"><label><input type="radio" name="mode" id="mode-signal" value="signal" checked><span>Echo signals</span></label><label><input type="radio" name="mode" id="mode-direct" value="direct"><span>I already have T2* or R2*</span></label></div>
+
+  <div id="signalBox">
+    <label for="example">Load an example (synthetic, not a patient)</label><select id="example"></select>
+    <p class="note" id="exnote" style="margin:6px 0 0"></p>
+    <div class="drop noprint" id="drop"><b>Paste, drop or open your data</b><br><span class="note">Paste cells from Excel into the table below, or drop a .csv or .xlsx file here. First column echo time in ms, then one column per ROI. Philips ROI exports work as they are.</span>
+      <div class="row" style="margin-bottom:0"><button id="open">Open file</button><button id="showpaste">Paste as text</button><input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx" hidden></div>
+      <div id="pastebox" hidden><label for="paste">Pasted data</label><textarea id="paste" rows="6" placeholder="TE,ROI A,ROI B&#10;0.9,812.4,798.1&#10;1.9,640.2,628.7"></textarea><button id="dopaste" class="main" style="margin-top:6px">Use this data</button></div>
+      <p class="note" id="ioMsg" role="status" style="margin:8px 0 0"></p></div>
+    <div class="scroll"><table id="grid"></table></div>
+    <p class="note">Hatched rows were not used in every ROI fit. Click a point on the decay curve to exclude or restore it.</p>
+    <div class="row"><button id="addE">Add echo</button><button id="delE">Remove last echo</button><button id="addR">Add ROI</button><button id="delR">Remove last ROI</button><button id="undo">Undo</button><button id="clear">Clear all</button></div>
+  </div>
+  <div id="directBox" hidden class="two"><div><label for="dkind">Measurement</label><select id="dkind"><option value="T2">T2* (ms)</option><option value="R2">R2* (s⁻¹)</option></select></div><div><label for="dval">Value</label><input type="text" inputmode="decimal" id="dval" value="6"></div></div>
+
+  <details open><summary>Method settings</summary>
+    <div id="methodRow" style="margin-bottom:10px"><label for="method">Fitting method</label><select id="method"><option value="truncation">Truncated exponential (recommended)</option><option value="all">Exponential, all echoes</option><option value="loglinear">Log-linear, same echoes as truncation</option><option value="offset">Exponential plus constant offset</option><option value="noise">Noise-corrected (squared signal)</option></select><p class="note" id="methodNote" style="margin:5px 0 0"></p></div>
+    <div class="two"><div><label for="cal">Iron calibration</label><select id="cal"></select></div><div><label for="conv">3 T to 1.5 T conversion</label><select id="conv"><option value="storey">Storey 2007 (default)</option><option value="alam">Alam 2016</option></select></div></div>
+    <p class="note" id="calNote"></p>
+  </details>
+  <label for="label">Label for the report (optional, stays on this device). Avoid patient names.</label><input type="text" id="label" maxlength="60" placeholder="Study code">
+</div>
+<div id="out" aria-live="polite"></div>
+</div>
+</section>
+
+<section class="view" id="v-roi">
+<h2>Where to draw the ROIs</h2>
+<h3 style="margin-top:0">Liver</h3>
+<div class="illus"><figure id="il1"></figure><figure id="il2"></figure></div>
+<div class="cols"><div>
+<ul>
+<li><b>Where:</b> right lobe, on an axial slice through the center of the liver. Use three separate areas, for example anterior (segment V or VIII), lateral, and posterior (VI or VII).</li>
+<li><b>How many:</b> three, each as large as fits in clean tissue. The biopsy calibration used here averaged three such ROIs (anterior, mid/lateral, posterior) <a href="#ref-garbowski2014">[Garbowski]</a>. ESGAR/SAR found one large ROI per segment improved reader agreement <a href="#ref-reeder2023">[Reeder]</a>.</li>
+<li><b>Size:</b> about 2–3 cm² each is a practical target, not a published requirement. Larger is better if the tissue is clean.</li>
+<li><b>Left lobe:</b> not required. Heart motion and stomach gas often spoil it.</li>
+</ul></div><div>
+<ul>
+<li><b>Avoid:</b> vessels, bile ducts, lesions, the liver edge (stay about 1 cm inside), the lung and bowel interface, and motion ghosts.</li>
+<li><b>Same place on every echo:</b> draw on an early echo, where the liver is bright and vessels are easy to see, then copy to all echoes. Check the last echo used too.</li>
+<li><b>Fit first, then average:</b> fit each ROI, then average R2*. Averaging signals first hides a bad ROI and mixes different decay rates.</li>
+<li><b>Patchy iron:</b> if ROIs differ by more than 20%, recheck placement. If the difference is real, report the range as well as the mean.</li>
+<li><b>Whole-liver segmentation:</b> reasonable on a fat-corrected R2* map with vessels removed, but not yet widely available.</li>
+</ul></div></div>
+<h3>Heart</h3>
+<div class="illus"><figure id="il3"></figure><figure id="il4"></figure></div>
+<div class="cols"><div><ul>
+<li><b>Where:</b> the middle of the interventricular septum, on one mid-ventricular short-axis slice at papillary-muscle level.</li>
+<li><b>How many:</b> one curved ROI covering most of the septal wall. In 12 explanted hearts, septal measurements represented the whole heart well <a href="#ref-carpenter2011">[Carpenter]</a>.</li>
+<li><b>Other segments:</b> not needed for grading. The published thresholds are for the septum.</li></ul></div><div><ul>
+<li><b>Avoid:</b> blood on both sides (leave a thin margin), the points where the right ventricle joins, epicardial fat, and the walls next to lung or cardiac veins, where T2* is falsely short.</li>
+<li><b>Motion:</b> discard the scan if the septum moves between echoes or breathing ghosts cross it.</li>
+<li><b>Black blood helps:</b> dark blood makes the septal edge easier to see and reduces contamination.</li></ul></div></div>
+<p class="note">Original schematics drawn for this project. They are not to scale and are not taken from any publication.</p>
+</section>
+
+<section class="view" id="v-acquisition">
+<h2>How to acquire the data</h2>
+<p>If the first echo is too late, no fitting method can recover the lost signal. For severe iron, the first echo time matters more than anything else on this page.</p>
+<div class="scroll"><table id="acq"></table></div>
+<div class="cols"><div>
+<h3>If severe liver iron is likely</h3>
+<ol><li>Prefer 1.5 T. ESGAR/SAR says 1.5 T may be preferred here, because R2* roughly doubles at 3 T.</li><li>Bring the first echo and the spacing as far below 1 ms as the scanner allows: raise bandwidth, use partial echo, and reduce matrix before giving up echo time.</li><li>If signal is still gone by the second or third echo, use an ultrashort-TE sequence or an R2-based method.</li></ol>
+<h3>Example: first echo 1.4 ms, spacing 1.05 ms, at 3 T</h3>
+<p>This first echo is longer than the under-1 ms recommendation. In simulation it works down to a T2* of about 3 ms at 3 T with good signal (LIC about 5 mg/g by the default route). Below about 2 ms, results are blocked as unreliable. It is adequate for normal to mildly loaded livers only.</p></div><div>
+<h3>Fat and water</h3>
+<p>Fat makes the signal oscillate with echo time. ESGAR/SAR prefers fat-corrected complex R2* mapping. In-phase-only echoes (4.6 ms apart at 1.5 T, 2.3 ms at 3 T) reduce the effect but are too far apart for high iron. This calculator uses magnitude ROI values and cannot correct for fat; it can only warn.</p>
+<h3>Vendor sequence names</h3>
+<ul><li><b>Philips:</b> multi-echo FFE (mFFE, mTFE); mDIXON Quant for R2* maps.</li><li><b>Siemens:</b> multi-echo GRE; T2* in MyoMaps; q-Dixon in LiverLab.</li><li><b>GE:</b> multi-echo GRE (StarMap); IDEAL IQ for R2* maps.</li></ul><p class="note">Names vary by software release. Confirm on your scanner. Export uninterpolated, unfiltered magnitude images with the same scaling for every echo.</p></div></div>
+</section>
+
+<section class="view" id="v-ranges">
+<h2>Reference ranges</h2>
+<p>Liver grades come from iron concentration. Heart grades come from T2* measured at the scanner's own field strength. The two are never interchangeable.</p>
+<div id="ranges"></div>
+</section>
+
+<section class="view" id="v-methods">
+<h2>How the numbers are calculated</h2>
+<p>R2* in s⁻¹ is 1000 divided by T2* in ms. Everything else rests on the published studies below.</p>
+<h3>Calibrations and conversions</h3><div class="scroll"><table id="eqs"></table></div>
+<p><b>Why Garbowski is the liver default:</b> it was calibrated against biopsy using magnitude images and truncated fitting, the same kind of data this page fits. At 3 T it needs a conversion step. <b>Hernando</b> gives a direct 3 T calibration from 207 people, but it was built on fat- and noise-corrected R2* maps and against an R2 MRI method, not biopsy. Neither is a perfect match for magnitude ROIs at 3 T, so both are always shown, and you are warned when they give different grades.</p>
+<p><b>Not established:</b> no human tissue calibration of heart iron exists at 3 T. MIC at 3 T is therefore an estimate through conversion.</p>
+<h3>Fitting models</h3><div class="scroll"><table id="fits"></table></div>
+<p>The highest R² is not used to choose a model: a model with an extra parameter almost always scores higher, even when it is wrong.</p>
+<h3>Quality checks</h3><p>Published thresholds are marked. The rest are provisional: they were chosen for this tool, tested by simulation, and need clinical validation.</p><div class="scroll"><table id="qct"></table></div>
+<h3>Fit scatter range</h3><p><b>This is not a full confidence interval.</b> It covers random scatter only. In simulation, a nominal 95% range from one ROI contained the true R2* in 59–100% of cases with good signal but only 11–96% with weak signal, because noise also biases late echoes in one direction. For one ROI, the range comes from the scatter of points around the fit. For several ROIs, it is the wider of two estimates: the differences between ROIs, and the combined fit errors. Neither includes calibration uncertainty, which is often larger: in the liver biopsy study the 95% interval of the first constant alone was 87–115%.</p>
+</section>
+
+<section class="view" id="v-validation">
+<h2>What has been tested, and what has not</h2>
+<div id="val"></div>
+</section>
+
+<section class="view" id="v-faq">
+<h2>Help and FAQ</h2>
+<h3 style="margin-top:0">Five steps</h3>
+<ol><li>Choose organ and field strength.</li><li>Paste echo times and ROI signals, or open the scanner's CSV or Excel file.</li><li>Look at the curve. Filled points were used, open points were not.</li><li>Read the quality banner before the number. Red means the result should not be reported.</li><li>Save the report, or export to Excel or CSV.</li></ol>
+<div id="faq"></div>
+</section>
+
+<section class="view" id="v-about">
+<h2>Limits of use</h2>
+<div class="warnline"><b>For research and education.</b> This is not a medical device and has no regulatory clearance. It does not diagnose. Clinical decisions need a qualified clinician, a locally validated protocol and the patient's full picture.</div>
+<h3>Unresolved scientific limits</h3>
+<ul>
+<li>No human tissue calibration of myocardial iron at 3 T exists.</li>
+<li>The default 3 T liver route relies on a conversion measured in 14 patients, with some measurements left out as outliers.</li>
+<li>Truncated magnitude fitting at 3 T has not been validated against biopsy.</li>
+<li>The truncation rule was developed for the heart at 1.5 T. Its use in the liver and at 3 T is an extension.</li>
+<li>Vessels or fat in an ROI can lower the apparent iron. In simulation, slow-decaying tissue made R2* wrong by more than 20% in 3,716 scans. The checks caught all but 22. Fat is harder to catch, above all with six or fewer echoes.</li><li>Noise cannot be measured from ROI means. The "apparent floor" may be noise, vessels, fat or motion.</li>
+<li>Most quality thresholds are provisional.</li>
+<li>Fibrosis, inflammation and fat can change R2* without a change in iron.</li></ul>
+<h3>References</h3><ol id="refs"></ol>
+<h3>Version history</h3><div class="scroll"><table id="hist"></table></div>
+<h3>Privacy</h3><p>There are no cookies, analytics or external scripts. The page's security policy blocks it from sending data anywhere. Nothing is stored: closing the tab erases your data.</p>
+</section>
+</main>
+<footer><div class="wrap">Research and education only. Not a medical device. <span id="ver"></span> · <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator">Source code and Excel workbook</a></div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="assets/engine.js"></script><script src="assets/data.js"></script><script src="assets/io.js"></script><script src="assets/illus.js"></script><script src="assets/content.js"></script><script src="assets/app.js"></script>
+</body>
+</html>
