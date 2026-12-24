@@ -1,0 +1,8 @@
+node_modules/
+*.tmp
+~$*
+# Never commit clinical data
+*.dcm
+*.nii*
+*.zip
+private/
