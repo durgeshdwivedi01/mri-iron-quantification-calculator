@@ -11,7 +11,8 @@ Scope: liver and heart iron from multi-echo gradient-echo MRI at 1.5 T and 3 T, 
 | Heart iron | Carpenter 2011 | The only human tissue calibration |
 | Heart grade at 3 T | SCMR 2025 bands on measured 3 T T2* | Avoids an unnecessary conversion |
 | Liver grade | ESGAR/SAR 2023 LIC bands | Current consensus. It gives no T2* or R2* cutoffs |
-| Default fit | Truncated exponential | Matches the calibration studies |
+| Default fit, heart and legacy liver | Truncated exponential | Matches the calibration studies |
+| Default liver fit since 3.1 | Auto 3.1, experimental | See `v3/01-literature-review.md` to `v3/05-changes-after-review.md` |
 | Model choice by highest R² | Rejected | Extra parameters raise R² even when wrong |
 
 ## Calibrations and conversions

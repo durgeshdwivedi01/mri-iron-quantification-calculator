@@ -1,5 +1,7 @@
 # Validation report
 
+> This report covers **version 2.0.0**: the heart calculation, the legacy liver fit and the Excel workbook, all still included. For the liver method in version 3.1, see `v3/04-validation-report.md`.
+
 Version 2.0.0, 2026-12-24.
 
 **In short:** the arithmetic is verified. The safety checks catch most, but not all, bad data in simulation. The tool is **not clinically validated**.
