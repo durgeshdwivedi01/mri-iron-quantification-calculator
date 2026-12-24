@@ -7,7 +7,7 @@
   else root.IronExam = factory(root.IronEngine, root.LiverAuto);
 })(typeof self !== 'undefined' ? self : this, function (E, A) {
   'use strict';
-  const VERSION = '3.1.0', ALGORITHM = 'Liver Auto 3.1 (24 December 2026)', RANK = { info: 0, caution: 1, unreliable: 2 };
+  const VERSION = '3.1.1', ALGORITHM = 'Liver Auto 3.1 (24 December 2026)', RANK = { info: 0, caution: 1, unreliable: 2 };
   const F = (level, code, msg, fix) => ({ level, code, msg, fix: fix || '' }), worst = f => ['acceptable', 'caution', 'unreliable'][Math.max(0, ...f.map(x => RANK[x.level]))];
   const X = {
     cv: { v: 0.20, text: 'Variation between ROIs (coefficient of variation) that prompts caution' }, medianGap: { v: 0.10, text: 'Difference between mean and median R2* that prompts caution' }, validShare: { v: 0.5, text: 'Smallest share of included ROIs that must be measurable' },
@@ -176,11 +176,11 @@
   /* ---------- wording for the clinical report ---------- */
   function impression(r) {
     if (r.qc === 'pending') return 'Not ready. The image check has not been completed.';
-    const L = r.organ === 'liver', nm = L ? 'liver' : 'myocardial'; if (!r.grade) { const why = [...new Set(r.flags.filter(f => f.level === 'unreliable').map(f => f.msg))].slice(0, 2).join(' '), high = r.flags.some(f => ['plateau-early', 'te1-long', 'high-roi-lost', 'high-roi-off', 'high-roi-removed', 'below-muscle', 'muscle-low', 'range-too-wide', 'too-long', 'noise-floor-early', 'liver-3t-max', 'image-visible', 'image-visible-unsure', 'muscle-contradiction', 'image-source'].includes(f.code));
+    const L = r.organ === 'liver', nm = L ? 'hepatic' : 'myocardial'; if (!r.grade) { const why = [...new Set(r.flags.filter(f => f.level === 'unreliable').map(f => f.msg))].slice(0, 2).join(' '), high = r.flags.some(f => ['plateau-early', 'te1-long', 'high-roi-lost', 'high-roi-off', 'high-roi-removed', 'below-muscle', 'muscle-low', 'range-too-wide', 'too-long', 'noise-floor-early', 'liver-3t-max', 'image-visible', 'image-visible-unsure', 'muscle-contradiction', 'image-source'].includes(f.code));
       return 'Indeterminate. ' + cap(nm) + ' iron could not be quantified reliably, and no severity grade is given. ' + why + (high ? ' Rapid signal loss can itself be a sign of high iron, so this result must not be read as normal.' : ''); }
     const k = r.grade.key, note = r.flags.some(f => f.code === 'grade-uncertain') && r.gradeRange && r.gradeRange[0] && r.gradeRange[1] ? ' The plausible range runs from ' + r.gradeRange[0].name.toLowerCase() + ' to ' + r.gradeRange[1].name.toLowerCase() + ', so the grade is uncertain.' : '', cav = r.qc === 'caution' && !note ? ' Interpret with the limitations listed.' : '';
-    if (!L) return ({ normal: 'No MRI evidence of myocardial iron overload (septal T2* ' + r.T2.toFixed(1) + ' ms).', moderate: 'Myocardial iron overload (septal T2* ' + r.T2.toFixed(1) + ' ms).', severe: 'Severe myocardial iron overload (septal T2* ' + r.T2.toFixed(1) + ' ms). Prompt clinical review is advised.' })[k] + note + cav;
-    const v = 'estimated LIC about ' + dp(r.conc) + ' mg/g dry weight'; return ({ normal: 'Liver iron is within the normal range (' + v + ').', borderline: 'Borderline liver iron, slightly above the normal range (' + v + ').', mild: 'Mild liver iron overload (' + v + ').', moderate: 'Moderate liver iron overload (' + v + ').', severe: 'Severe liver iron overload (' + v + ').' })[k] + note + cav;
+    if (!L) return ({ normal: 'Septal T2* is within the normal range for this field strength. No significant myocardial iron overload is demonstrated by the available quantitative measurements.', moderate: 'Septal T2* is reduced, consistent with myocardial iron overload.', severe: 'Septal T2* is markedly reduced, consistent with severe myocardial iron overload. Prompt clinical review is advised.' })[k] + note + cav;
+    return ({ normal: 'Estimated hepatic iron concentration is within the normal reference range. No significant hepatic iron overload is demonstrated by the available quantitative measurements.', borderline: 'Borderline hepatic iron concentration, slightly above the normal reference range.', mild: 'Mild hepatic iron overload. Estimated hepatic iron concentration is above the normal reference range.', moderate: 'Moderate hepatic iron overload. Estimated hepatic iron concentration is clearly above the normal reference range.', severe: 'Severe hepatic iron overload. Estimated hepatic iron concentration is markedly above the normal reference range.' })[k] + note + cav;
   }
   return { VERSION, ALGORITHM, METHODS, CHECKS, X, analyze, liverRoi, heCorrected, duplicates, imageChecks, impression, dp };
 });

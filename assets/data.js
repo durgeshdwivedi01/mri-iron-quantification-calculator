@@ -36,6 +36,7 @@
     { id: 'invalid', name: 'Faulty data: errors to find', organ: 'liver', field: 3, muscle: { 1: 700 }, te: [0.8, 1.6, 2.4, 2.4, 4.0, 4.8], rois: [[800, 610, 0, 380, 300, 235]], note: 'Contains a duplicate echo time and a zero signal.' }
   ];
   const HISTORY = [
+    ['3.1.1', '2026-12-25', 'Short and full reports in a standard radiology format, with all reference ranges and automatic liver or heart wording. Optional scanner, institution and radiologist fields. Blank fillable PDF templates. No change to any calculation.'],
     ['3.1.0', '2026-12-25', 'Research and Educational Use. New liver method, Auto 3.1 (recommended, experimental; tested in simulation only). Slices and ROI names, duplicate check, required image check with a muscle reference, separate R2* map workflow, clinical and technical reports. Earlier fitting methods kept. Heart calculations unchanged.'],
     ['2.0.0', '2026-12-24', 'Rebuilt and revalidated. New fitting engine with the complete published truncation rule, offset and noise-corrected models, confidence intervals, three-level quality control, direct 3 T liver calibration, measured-field 3 T cardiac grading, CSV and Excel import, exports, illustrated guides and automated tests.'],
     ['1.0.0', '2026-12-24', 'Withdrawn before release. Its example data and clinical check were not valid, its truncation rule was incomplete, and it graded 3 T hearts on converted instead of measured T2*.']
