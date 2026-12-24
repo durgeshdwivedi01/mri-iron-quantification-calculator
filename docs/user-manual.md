@@ -1,34 +1,39 @@
 # User manual
 
-1. **Choose organ and field strength.** Some Siemens "3 T" scanners run at 2.89 T; choose that if so.
-2. **Enter data.** Copy cells from Excel and paste into the first echo-time cell, or open a `.csv` or `.xlsx` file. The first column is echo time in ms, and each further column is one ROI.
-3. **Look at the curve.** Filled points were used. Open points were not. Click a point to exclude or restore it. *Undo* reverses any change.
+1. **Study and scan.** Enter a study code (no names), then choose ROI signals or map values, organ and field strength. Some Siemens "3 T" scanners run at 2.89 T.
+2. **Measurements.** Paste cells from Excel, or open a `.csv` or `.xlsx` file. The first column is echo time in ms, then one column per ROI. Check that every ROI has the right slice and ROI name. *Add another slice from file* joins a second slice from the same series.
+3. **Image check (required).** Look at the images, answer each question, and enter the **mean muscle signal on the first echo**: one ROI in back muscle, on the same slice, with the same image scaling. Normal and Borderline liver grades are not shown without it.
 4. **Read the quality banner first.**
 
 | Banner | Meaning |
 |---|---|
+| Image check needed | No grade yet. Finish step 3 |
 | Acceptable | No check raised a concern |
 | Caution | Usable after review. Read the notes |
-| Quality not assessed | You typed in a T2* or R2* value, so nothing could be checked |
-| Unreliable | No grade. The gray number is exploratory and must not be reported |
+| Indeterminate | No grade. The gray number must not be reported. **It never means normal** |
 
-5. **Check the comparisons.** *Compare fitting models* and *both published liver calibrations* show how firm the number is.
-6. **Save.** Download a report, print, or export to Excel or CSV.
+5. **Reports.** *Clinical report* is one page. *Technical report* holds all data, fits, checks and comparisons. Both print or save as PDF. Tick the box in step 4 to add the converted 1.5 T values.
 
-## Common red flags
+If you change data, slice or ROI names, organ, field strength or map type, or press Undo, the image check must be answered again. **Use *Open file*, a full paste or *Clear all* between patients.** New data also reset the fitting method, calibration and muscle values, and normally the study details. The last line of the image check names the organ, field strength **and study code**: read it before ticking.
 
+## Which input?
+| You have | Use | Primary calibration |
+|---|---|---|
+| Mean ROI signal at each echo | ROI signals | Garbowski (with Storey at 3 T) |
+| A fat- and noise-corrected R2* map | Map values, "Fat- and noise-corrected" | Hernando for that field |
+| Any other map or typed value | Map values, "Other" or "Not sure" | Garbowski, with a caution |
+
+## Common messages
 | Message | Usual cause | What to do |
 |---|---|---|
-| Signal reaches an apparent floor early | High iron with a late first echo | Rescan with first echo and spacing under 1 ms, or at 1.5 T |
-| Only 3 echoes support the fit | Same | Same |
-| Duplicate echo times | Two series pasted together | Export again |
-| Echo times look like seconds | Units | Convert to ms |
-| ROIs disagree | Vessel, edge or motion in one ROI | Redraw; if real, report the range |
+| Few echoes above the plateau | High iron, late first echo | Rescan with first echo and spacing of 1 ms or less, or at 1.5 T |
+| Fitted signal far below muscle | Liver signal lost before the first echo | Same. Iron may be very high |
+| Liver many times brighter than muscle | Wrong muscle value | Same slice, first echo, same scaling |
+| Part of the signal decays slowly | Vessel, fat or patchy iron | Redraw the ROI |
+| ROIs share identical values | Copied column | Answer whether it is a duplicate |
 
 ## Excel workbook
-
-Edit yellow cells only. Clear a signal to exclude that echo. Set an ROI to *No* to leave it out. The workbook says "Passed basic checks" instead of "Acceptable", because the model comparison and fat check are on the website only. Confirm important results there.
+The workbook still uses version 2.0.0. It has no Auto method, slices or muscle check.
 
 ## Follow-up scans
-
-Keep scanner, field strength, protocol, fitting method and calibration the same, and quote all of them with the number.
+Keep scanner, field strength, protocol, fitting method and calibration the same, and quote them with the number.

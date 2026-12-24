@@ -11,7 +11,7 @@
 </head>
 <body>
 <header><div class="wrap">
-<h1>MRI iron quantification calculator</h1>
+<h1>MRI iron quantification calculator <small class="ver">Version 3.1</small></h1>
 <p>Liver and heart iron from multi-echo T2* data at 1.5 T and 3 T. Your data never leaves this browser.</p>
 <nav aria-label="Sections">
 <a href="#calculator">Calculator</a><a href="#roi">ROI placement</a><a href="#acquisition">Acquisition</a><a href="#ranges">Reference ranges</a><a href="#methods">Methods</a><a href="#validation">Validation</a><a href="#faq">Help and FAQ</a><a href="#about">References and limits</a>
@@ -19,37 +19,61 @@
 <main class="wrap">
 
 <section class="view" id="v-calculator">
+<div class="devline"><b>Version 3.1 — Research and Educational Use.</b> The liver method is experimental and has been tested in simulation only. Clinical validation is pending. <a href="#validation">Results and limits</a></div>
 <div class="bench">
 <div>
+  <h2 class="step"><span>1</span>Study and scan</h2>
+  <div class="seg" role="group" aria-label="Kind of input" style="margin-bottom:10px"><label><input type="radio" name="mode" id="mode-signal" value="signal" checked><span>ROI signals at each echo</span></label><label><input type="radio" name="mode" id="mode-map" value="map"><span>R2* or T2* map values</span></label></div>
   <div class="two">
     <div><span class="lab">Organ</span><div class="seg"><label><input type="radio" name="organ" id="organ-liver" value="liver" checked><span>Liver</span></label><label><input type="radio" name="organ" id="organ-heart" value="heart"><span>Heart</span></label></div></div>
     <div><label for="field">Scanner field strength</label><select id="field"><option value="" disabled>Choose…</option><option value="1.5">1.5 T</option><option value="3">3.0 T</option><option value="2.89">2.89 T (some Siemens "3 T")</option></select></div>
   </div>
-  <div class="seg" style="margin-bottom:14px" role="group" aria-label="Kind of input"><label><input type="radio" name="mode" id="mode-signal" value="signal" checked><span>Echo signals</span></label><label><input type="radio" name="mode" id="mode-direct" value="direct"><span>I already have T2* or R2*</span></label></div>
 
+
+  <div class="two"><div><label for="label">Study code (no patient names)</label><input type="text" id="label" maxlength="60"></div><div><label for="edate">Examination date</label><input type="date" id="edate"></div></div>
+  <label for="seq">Sequence</label><input type="text" id="seq" maxlength="120" placeholder="Multi-echo gradient echo, breath-hold">
+  <p class="note" style="margin-top:5px">Optional. These stay on this device.</p>
+
+  <h2 class="step"><span>2</span>Measurements</h2>
   <div id="signalBox">
     <label for="example">Load an example (synthetic, not a patient)</label><select id="example"></select>
     <p class="note" id="exnote" style="margin:6px 0 0"></p>
-    <div class="drop noprint" id="drop"><b>Paste, drop or open your data</b><br><span class="note">Paste cells from Excel into the table below, or drop a .csv or .xlsx file here. First column echo time in ms, then one column per ROI. Philips ROI exports work as they are.</span>
-      <div class="row" style="margin-bottom:0"><button id="open">Open file</button><button id="showpaste">Paste as text</button><input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx" hidden></div>
-      <div id="pastebox" hidden><label for="paste">Pasted data</label><textarea id="paste" rows="6" placeholder="TE,ROI A,ROI B&#10;0.9,812.4,798.1&#10;1.9,640.2,628.7"></textarea><button id="dopaste" class="main" style="margin-top:6px">Use this data</button></div>
+    <div class="drop noprint" id="drop"><b>Paste, drop or open your data</b><br><span class="note">First column echo time in ms, then one column per ROI. Headers such as "S8 A" or "Slice 8 ROI A" set the slice and ROI. Philips ROI exports work as they are.</span>
+      <div class="row" style="margin-bottom:0"><button id="open">Open file</button><button id="openSlice">Add another slice from file</button><button id="showpaste">Paste as text</button><input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx" hidden></div>
+      <div id="pastebox" hidden><label for="paste">Pasted data</label><textarea id="paste" rows="6" placeholder="TE,S8 A,S8 B&#10;0.9,812.4,798.1&#10;1.9,640.2,628.7"></textarea><button id="dopaste" class="main" style="margin-top:6px">Use this data</button></div>
       <p class="note" id="ioMsg" role="status" style="margin:8px 0 0"></p></div>
     <div class="scroll"><table id="grid"></table></div>
-    <p class="note">Hatched rows were not used in every ROI fit. Click a point on the decay curve to exclude or restore it.</p>
-    <div class="row"><button id="addE">Add echo</button><button id="delE">Remove last echo</button><button id="addR">Add ROI</button><button id="delR">Remove last ROI</button><button id="undo">Undo</button><button id="clear">Clear all</button></div>
+    <div id="reasons"></div>
+    <p class="note">Every ROI needs its own slice and ROI name. Click a point on the decay curve to leave out or restore an echo.</p>
+    <div class="row"><button id="addR">Add ROI</button><button id="addS">Add slice</button><button id="delR">Remove last ROI</button><button id="addE">Add echo</button><button id="delE">Remove last echo</button><button id="undo">Undo</button><button id="clear">Clear all</button></div>
   </div>
-  <div id="directBox" hidden class="two"><div><label for="dkind">Measurement</label><select id="dkind"><option value="T2">T2* (ms)</option><option value="R2">R2* (s⁻¹)</option></select></div><div><label for="dval">Value</label><input type="text" inputmode="decimal" id="dval" value="6"></div></div>
+  <div id="mapBox" hidden>
+    <div class="two"><div><label for="dkind">Values are</label><select id="dkind"><option value="R2">R2* (s⁻¹)</option><option value="T2">T2* (ms)</option></select></div>
+    <div id="mapKindBox"><label for="mapKind">What made the map?</label><select id="mapKind"><option value="unknown">Not sure</option><option value="corrected">Fat- and noise-corrected R2* map</option><option value="magnitude">Other T2* or R2* map, or typed value</option></select></div></div>
+    <p class="note" id="mapNote"></p>
+    <div class="scroll"><table id="mgrid"></table></div>
+    <div class="row"><button id="mAdd">Add ROI</button><button id="mDel">Remove last ROI</button></div>
+    <div id="weightBox"><label for="weight">Average ROIs by</label><select id="weight"><option value="equal">Equal weight for each ROI</option><option value="area">ROI area</option></select></div>
+  </div>
 
-  <details open><summary>Method settings</summary>
-    <div id="methodRow" style="margin-bottom:10px"><label for="method">Fitting method</label><select id="method"><option value="truncation">Truncated exponential (recommended)</option><option value="all">Exponential, all echoes</option><option value="loglinear">Log-linear, same echoes as truncation</option><option value="offset">Exponential plus constant offset</option><option value="noise">Noise-corrected (squared signal)</option></select><p class="note" id="methodNote" style="margin:5px 0 0"></p></div>
-    <div class="two"><div><label for="cal">Iron calibration</label><select id="cal"></select></div><div><label for="conv">3 T to 1.5 T conversion</label><select id="conv"><option value="storey">Storey 2007 (default)</option><option value="alam">Alam 2016</option></select></div></div>
+  <h2 class="step"><span>3</span>Image check <small id="checkState"></small></h2>
+  <p class="note">Look at the images before answering. These problems cannot be seen in the numbers. Published guidance also says to confirm liver signal on the first two echoes <a href="#ref-henninger2020">[Henninger]</a>.</p>
+  <div id="checks"></div>
+
+  <details id="settings"><summary>Fitting and calibration settings</summary>
+    <div id="methodRow" style="margin-bottom:10px"><label for="method">Fitting method</label><select id="method"></select><div class="note" id="methodNote" style="margin:5px 0 0"></div></div>
+    <div class="two"><div><label for="cal">Primary calibration</label><select id="cal"></select></div><div><label for="conv">3 T to 1.5 T conversion</label><select id="conv"><option value="storey">Storey 2007 (default)</option><option value="alam">Alam 2016</option></select></div></div>
     <p class="note" id="calNote"></p>
   </details>
-  <label for="label">Label for the report (optional, stays on this device). Avoid patient names.</label><input type="text" id="label" maxlength="60" placeholder="Study code">
+
+  <h2 class="step"><span>4</span>Report</h2>
+  <label class="check" id="eqvRow"><input type="checkbox" id="eqv"> Include the 1.5 T equivalent in the clinical report</label>
 </div>
 <div id="out" aria-live="polite"></div>
 </div>
 </section>
+
+<section class="view" id="v-report"><div class="row noprint"><button id="repBack">Back to calculator</button><button id="repPrint" class="main">Print or save as PDF</button><button id="repSave">Download as web page</button><button id="repCopy">Copy text</button></div><div id="report"></div></section>
 
 <section class="view" id="v-roi">
 <h2>Where to draw the ROIs</h2>
@@ -89,7 +113,7 @@
 <h3>If severe liver iron is likely</h3>
 <ol><li>Prefer 1.5 T. ESGAR/SAR says 1.5 T may be preferred here, because R2* roughly doubles at 3 T.</li><li>Bring the first echo and the spacing as far below 1 ms as the scanner allows: raise bandwidth, use partial echo, and reduce matrix before giving up echo time.</li><li>If signal is still gone by the second or third echo, use an ultrashort-TE sequence or an R2-based method.</li></ol>
 <h3>Example: first echo 1.4 ms, spacing 1.05 ms, at 3 T</h3>
-<p>This first echo is longer than the under-1 ms recommendation. In simulation it works down to a T2* of about 3 ms at 3 T with good signal (LIC about 5 mg/g by the default route). Below about 2 ms, results are blocked as unreliable. It is adequate for normal to mildly loaded livers only.</p></div><div>
+<p>This first echo is longer than the under-1 ms recommendation. In simulation with good signal it works down to a T2* of about 2–2.5 ms at 3 T (LIC about 6–8 mg/g by the default route). Below that, results are refused. It suits normal to mildly loaded livers, not suspected severe iron.</p></div><div>
 <h3>Fat and water</h3>
 <p>Fat makes the signal oscillate with echo time. ESGAR/SAR prefers fat-corrected complex R2* mapping. In-phase-only echoes (4.6 ms apart at 1.5 T, 2.3 ms at 3 T) reduce the effect but are too far apart for high iron. This calculator uses magnitude ROI values and cannot correct for fat; it can only warn.</p>
 <h3>Vendor sequence names</h3>
@@ -106,12 +130,23 @@
 <h2>How the numbers are calculated</h2>
 <p>R2* in s⁻¹ is 1000 divided by T2* in ms. Everything else rests on the published studies below.</p>
 <h3>Calibrations and conversions</h3><div class="scroll"><table id="eqs"></table></div>
-<p><b>Why Garbowski is the liver default:</b> it was calibrated against biopsy using magnitude images and truncated fitting, the same kind of data this page fits. At 3 T it needs a conversion step. <b>Hernando</b> gives a direct 3 T calibration from 207 people, but it was built on fat- and noise-corrected R2* maps and against an R2 MRI method, not biopsy. Neither is a perfect match for magnitude ROIs at 3 T, so both are always shown, and you are warned when they give different grades.</p>
+<p><b>Which liver calibration?</b> The report uses one primary calibration.</p>
+<ul><li><b>ROI signals: Garbowski.</b> It was calibrated against biopsy with magnitude images and truncated fitting, similar to the data this page fits. At 3 T it needs the Storey conversion, measured in few patients.</li>
+<li><b>Fat- and noise-corrected R2* maps: Hernando.</b> It gives a direct calibration for each field strength from 207 people, against an R2 MRI method, not biopsy. Used on ROI signals it is <b>not</b> automatically more accurate, and the page says so.</li></ul>
 <p><b>Not established:</b> no human tissue calibration of heart iron exists at 3 T. MIC at 3 T is therefore an estimate through conversion.</p>
-<h3>Fitting models</h3><div class="scroll"><table id="fits"></table></div>
-<p>The highest R² is not used to choose a model: a model with an extra parameter almost always scores higher, even when it is wrong.</p>
-<h3>Quality checks</h3><p>Published thresholds are marked. The rest are provisional: they were chosen for this tool, tested by simulation, and need clinical validation.</p><div class="scroll"><table id="qct"></table></div>
-<h3>Fit scatter range</h3><p><b>This is not a full confidence interval.</b> It covers random scatter only. In simulation, a nominal 95% range from one ROI contained the true R2* in 59–100% of cases with good signal but only 11–96% with weak signal, because noise also biases late echoes in one direction. For one ROI, the range comes from the scatter of points around the fit. For several ROIs, it is the wider of two estimates: the differences between ROIs, and the combined fit errors. Neither includes calibration uncertainty, which is often larger: in the liver biopsy study the 95% interval of the first constant alone was 87–115%.</p>
+<h3>How the liver Auto method works</h3>
+<ol><li><b>Look for a plateau</b> from the last echo backward, so early echoes cannot be mistaken for it.</li>
+<li><b>No plateau:</b> fit one exponential to every valid echo.</li>
+<li><b>Plateau supported by the data:</b> add it to the model, S = √[(S₀·exp(−TE·R2*))² + P²]. No echoes are discarded.</li>
+<li><b>Test for known faults:</b> clipped first echoes, a signal step, one odd echo, a slowly decaying part such as a vessel, and decay that is faster than an exponential.</li>
+<li><b>Give a plausible range</b> of every R2* the signal allows, including an undetected plateau.</li>
+<li><b>Compare with muscle.</b> The fitted signal at TE = 0 should not be far below muscle. If it is, most liver signal was lost before the first echo.</li>
+<li><b>Refuse a grade</b> if fewer than four echoes rise clearly above the plateau, the first echo comes too late, or the range is too wide.</li></ol>
+<p>The highest R² is never used to choose a model: a model with an extra parameter almost always scores higher, even when it is wrong. "Plateau" means what the signal does. It is not a measurement of noise.</p>
+<h3>Liver fitting methods</h3><div class="scroll"><table id="fits"></table></div>
+<h3>Heart</h3><p>Unchanged from version 2.0.0: the published truncation rule (He 2008, 2013), graded on measured T2*.</p>
+<h3>Quality checks</h3><p>Most values are provisional: they were chosen for this tool by simulation and need clinical validation.</p><div class="scroll"><table id="qct"></table></div><details><summary>Heart and legacy checks</summary><div class="scroll"><table id="qch"></table></div></details>
+<h3>What the plausible range includes</h3><p>Random error, disagreement between ROIs, and small faults that cannot be seen. It is wide on clean scans, holding the true value in nearly all of them, but it does <b>not</b> cover vessels in the ROI or calibration error, which can be larger: in the liver biopsy study the 95% interval of the first constant alone was 87–115%.</p>
 </section>
 
 <section class="view" id="v-validation">
@@ -122,7 +157,7 @@
 <section class="view" id="v-faq">
 <h2>Help and FAQ</h2>
 <h3 style="margin-top:0">Five steps</h3>
-<ol><li>Choose organ and field strength.</li><li>Paste echo times and ROI signals, or open the scanner's CSV or Excel file.</li><li>Look at the curve. Filled points were used, open points were not.</li><li>Read the quality banner before the number. Red means the result should not be reported.</li><li>Save the report, or export to Excel or CSV.</li></ol>
+<ol><li>Choose organ, field strength, and ROI signals or map values.</li><li>Paste or open the data. Check slice and ROI names.</li><li>Look at the images and answer the image check.</li><li>Read the quality banner before the number. Red means no grade may be reported.</li><li>Open the clinical or technical report, then print it or save it as PDF.</li></ol>
 <div id="faq"></div>
 </section>
 
@@ -134,8 +169,9 @@
 <li>No human tissue calibration of myocardial iron at 3 T exists.</li>
 <li>The default 3 T liver route relies on a conversion measured in 14 patients, with some measurements left out as outliers.</li>
 <li>Truncated magnitude fitting at 3 T has not been validated against biopsy.</li>
+<li>The liver Auto method has been tested in simulation only.</li>
 <li>The truncation rule was developed for the heart at 1.5 T. Its use in the liver and at 3 T is an extension.</li>
-<li>Vessels or fat in an ROI can lower the apparent iron. In simulation, slow-decaying tissue made R2* wrong by more than 20% in 3,716 scans. The checks caught all but 22. Fat is harder to catch, above all with six or fewer echoes.</li><li>Noise cannot be measured from ROI means. The "apparent floor" may be noise, vessels, fat or motion.</li>
+<li>Vessels in an ROI can make iron look lower. In simulation, about 17% of results from ROIs containing a vessel were still wrong by more than 20%. This is why ROI placement must be confirmed on the images.</li><li>Several faults in one ROI, or slow signal drift between echoes, are often missed.</li><li>Noise cannot be measured from ROI means. The "apparent floor" may be noise, vessels, fat or motion.</li>
 <li>Most quality thresholds are provisional.</li>
 <li>Fibrosis, inflammation and fat can change R2* without a change in iron.</li></ul>
 <h3>References</h3><ol id="refs"></ol>
@@ -145,6 +181,6 @@
 </main>
 <footer><div class="wrap"><p style="margin:0 0 6px;color:var(--ink);font-weight:600">| Developed by Durgesh K. Dwivedi | For research and educational use</p>Not a medical device. <span id="ver"></span> · <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator">Source code and Excel workbook</a></div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/engine.js"></script><script src="assets/data.js"></script><script src="assets/io.js"></script><script src="assets/illus.js"></script><script src="assets/content.js"></script><script src="assets/app.js"></script>
+<script src="assets/engine.js"></script><script src="assets/liver-auto.js"></script><script src="assets/exam.js"></script><script src="assets/data.js"></script><script src="assets/io.js"></script><script src="assets/illus.js"></script><script src="assets/content.js"></script><script src="assets/app.js"></script>
 </body>
 </html>

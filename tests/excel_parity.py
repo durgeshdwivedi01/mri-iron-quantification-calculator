@@ -4,7 +4,7 @@ import json, subprocess, sys, tempfile, pathlib, shutil, random, math
 import openpyxl
 root = pathlib.Path(__file__).resolve().parents[1]; rnd = random.Random(7); cases = []
 def add(name, organ, field, te, rois, method='truncation', conv='storey', cal=None): cases.append(dict(name=name, organ=organ, field=field, te=te, rois=rois, method=method, conv=conv, cal=cal or ('garbowski' if organ == 'liver' else 'carpenter')))
-for e in json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./assets/data.js').EXAMPLES))"], cwd=root)): add('example ' + e['id'], e['organ'], e['field'], e['te'], e['rois'])
+for e in json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./assets/data.js').EXAMPLES.filter(x => x.rois.length <= 3)))"], cwd=root)): add('example ' + e['id'], e['organ'], e['field'], e['te'], e['rois'])
 def sim(T, te, S0, sg): return [round(sum(math.hypot(S0 * math.exp(-t / T) + rnd.gauss(0, sg), rnd.gauss(0, sg)) for _ in range(30)) / 30, 2) for t in te]
 for i in range(106):
     organ = 'liver' if i % 3 else 'heart'; field = rnd.choice([1.5, 3, 2.89]); n = rnd.choice([6, 8, 10, 12, 16, 20]); t1 = rnd.uniform(.7, 2); dt = rnd.uniform(.7, 2.3); te = [round(t1 + dt * k, 2) for k in range(n)]

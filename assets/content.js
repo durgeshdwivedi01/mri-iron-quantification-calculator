@@ -1,7 +1,7 @@
 /* Tables and text built from the same constants the engine uses, so page and calculation cannot drift apart. */
 (function () {
   'use strict';
-  const E = IronEngine, D = IronData, $ = i => document.getElementById(i), f = (v, d = 1) => v.toFixed(d);
+  const E = IronEngine, X = IronExam, LA = LiverAuto, D = IronData, $ = i => document.getElementById(i), f = (v, d = 1) => v.toFixed(d);
   const R = k => `<a href="#ref-${k}">${D.REFS[k][0].split(' ')[0]} ${D.REFS[k][2].match(/(19|20)\d\d/)[0]}</a>`, tbl = (h, r) => `<thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
   const sup = s => s.replace(/\^(−[\d.]+)/g, '<sup>$1</sup>'), COL = { normal: '#2f9e6e', borderline: '#a8b545', mild: '#e0a030', moderate: '#d06a2c', severe: '#9c2a1c' }; window.IronColors = COL; window.IronSup = sup;
   $('il1').innerHTML = IronIllus.liverGood; $('il2').innerHTML = IronIllus.liverBad; $('il3').innerHTML = IronIllus.heartGood; $('il4').innerHTML = IronIllus.heartBad;
@@ -40,40 +40,32 @@
     ['3 T to 1.5 T ' + R('storey2007'), 'Liver: R2*(1.5) = (R2*(3) + 11) / 2.00<br>Heart: R2*(1.5) = (R2*(3) + 15) / 1.88', '3 T → 1.5 T', '20 controls and 14 patients scanned at both fields; magnitude images, truncated fit', 'Small sample, outliers excluded; called preliminary by its authors'],
     ['3 T to 1.5 T ' + R('alam2016'), 'Liver: R2*(1.5) = (R2*(3) + 25.426) / 2.051<br>Heart: R2*(1.5) = (R2*(3) + 13.33) / 1.942', '3 T → 1.5 T', '104 patients and 20 volunteers; truncated fit; heart equation is for white-blood imaging', 'Less reliable at short T2*']
   ]);
-  $('fits').innerHTML = tbl(['Model', 'What it does', 'When to use it'], [
-    ['<b>Truncated exponential</b> (default)', 'Least-squares fit of S = S₀·exp(−TE·R2*). Drops the last echo until R² exceeds 0.995, then until T2* changes by less than 2.5% ' + R('he2008') + ', ' + R('he2013') + '. Kept whole if there is no plateau and residuals are under 3% (added here).', 'Matches the Garbowski, Storey and Alam studies.'],
-    ['Exponential, all echoes', 'Same fit without truncation.', 'Low iron. With high iron it underestimates.'],
-    ['Log-linear', 'Straight line through ln(signal).', 'For comparison with older spreadsheets. It gives weak, noisy late echoes too much weight.'],
-    ['Exponential plus offset', 'Adds a constant C for the plateau.', 'A check when a plateau is present. Can overestimate R2*: in simulation by 10–40% when T2* was 1–2 ms.'],
-    ['Noise-corrected', 'Fits squared signal with a noise term, the second moment of Rician noise.', 'A check for single-channel magnitude data. Only approximate for multi-coil images.'],
-    ['Fat-corrected', 'Not offered.', 'Needs complex (magnitude and phase) images. Use the scanner\'s R2* map, then enter R2* directly.']
-  ]);
-  $('qct').innerHTML = tbl(['Check', 'Value', 'Basis'], Object.values(E.QC).map(q => [q.text, q.v, q.basis === 'published' ? R(q.src) : 'Provisional']));
+  $('fits').innerHTML = tbl(['Liver method', 'Equation', 'Use for', 'Limits', 'Validation status', 'Do not use if'], Object.values(X.METHODS).map(m => ['<b>' + m.name + '</b>', m.eq, m.use, m.limit, m.status, m.avoid]));
+  $('qct').innerHTML = tbl(['Liver check', 'Value', 'Basis'], Object.values(LA.K).concat(Object.values(X.X)).map(q => [q.text, typeof q.v === 'object' ? Object.entries(q.v).map(([k, v]) => v + ' at ' + k + ' T').join(', ') : q.v, q === X.X.mapMax ? R('simchick2025') + ', lowest vendor limit' : 'Provisional, set by simulation']));
+  $('qch').innerHTML = tbl(['Heart and legacy check (version 2.0.0, unchanged)', 'Value', 'Basis'], Object.values(E.QC).map(q => [q.text, q.v, q.basis === 'published' ? R(q.src) : 'Provisional']));
 
-  $('val').innerHTML = `<div class="warnline"><b>Not clinically validated.</b> The arithmetic is verified. The safety checks catch most, but not all, bad data in simulation. Accuracy in patients has not been measured.</div><div class="scroll"><table>${tbl(['Test', 'Result'], [
-    ['Published worked values (Garbowski, Carpenter)', 'Reproduced to the precision printed'],
-    ['Automated tests of fitting, conversions, grade boundaries, faulty input and file handling', '24 of 24 pass'],
-    ['21,600 simulated scans of clean tissue: marked Acceptable but R2* wrong by more than 20%', '<b>0</b>'],
-    ['Same simulation: no grade given because data were unreliable', '7,510 (mostly severe iron with a late first echo, by design)'],
-    ['Same simulation: wrong grade shown', '1,574 of 14,090, all where the true value lay within about 2% of a grade boundary; weak signal leans toward the milder grade'],
-    ['7,200 simulated scans with slowly decaying tissue mixed in: R2* wrong by more than 20% but marked Acceptable', '22 of 3,716'],
-    ['Independent review by a separate AI agent, with its own fitting code', 'Arithmetic agreed on 400 datasets. It found 13 problems, two critical, all addressed before release'],
-    ['Excel workbook against this page, 122 datasets', 'Same numbers to 11 or more significant figures'],
-    ['Six anonymized 3 T examinations', 'Hearts gradable; livers refused because signal reached the floor after two or fewer clear echoes. No reference standard available']])}</table></div>
-    <h3>Not tested</h3><ul><li>Agreement with biopsy, FerriScan or any cleared software.</li><li>Phantoms, reader agreement, or other scanners.</li><li>Images with fat, motion or multi-coil noise, beyond the warnings described in Methods.</li><li>Safari, Firefox and Microsoft Excel itself (formulas were checked in LibreOffice).</li></ul>
-    <p>Full report, simulation tables and test code: <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator/blob/main/docs/validation-report.md">validation report on GitHub</a>.</p>`;
+  $('val').innerHTML = `<div class="warnline"><b>Clinical validation is pending.</b> The liver Auto 3.1 method has been tested in simulation only. No phantom, biopsy or patient outcome data have been used.</div>
+    <h3 style="margin-top:0">Simulation: 200,000 new scans the method had never seen</h3><div class="scroll"><table>${tbl(['Target, set before testing', 'Version 2.0.0', 'Auto 3.1', 'Met'], D.VALID)}</table></div>
+    <p class="note">These are engineering targets for the fitting method alone, not clinical standards. The complete website, with its muscle and range checks, refused 6.7% of well-sampled normal or borderline scans in a separate test. Many scans were made deliberately poor, so results are given for only about 38% of them.</p>
+    <h3>Severe iron with a small vessel in the ROI: 100,000 scans</h3><div class="scroll"><table>${tbl(['', 'Version 2.0.0', 'Auto 3.1, liver numbers only', 'Auto 3.1 with muscle signal'], [['Wrongly shown as Normal', '11.7%', '4.2%', '<b>0.2%</b>'], ['Correctly shown as Severe', '1.3%', '3.3%', '3.3%'], ['No grade given', '86%', '92%', '96%']])}</table></div><p>This is why the muscle signal is required before a Normal or Borderline grade. The simulation assumes a correct muscle ROI, so this is a best case. An independent reviewer showed that larger or bright vessels can still fool it.</p>
+    <h3>Independent review</h3><p>A separate AI agent that did not write the code reviewed the method, equations, simulations and interface, with its own fitting code and simulator. This is not a human expert review.</p><h3>Not tested</h3><ul><li>Phantoms, biopsy, FerriScan or cleared software.</li><li>Calibration error. The simulated "truth" is R2*, not iron.</li><li>Reader agreement and other scanners.</li><li>Safari and Firefox.</li></ul>
+    <p><a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator/blob/main/docs/v3/04-validation-report.md">Full validation report</a>, <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator/tree/main/docs/v3/review">reviewer reports</a> and <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator/blob/main/RELEASE_NOTES.md">release notes</a> on GitHub.</p>`;
 
   const faq = [
-    ['Why does it refuse to give a grade?', 'The data cannot support one. The usual reason is that the signal falls to the noise floor after two or three echoes, so many different iron levels would fit equally well. The number shown in gray is exploratory. Follow the suggested fix beside each red flag, usually a shorter first echo or a scan at 1.5 T.'],
+    ['Why does it refuse to give a grade?', 'The data or the image check cannot support one. The usual reason is that signal is lost after two or three echoes, so many iron levels fit equally well. Fast signal loss can itself mean high iron, so "indeterminate" never means normal. Follow the fix beside each red note.'],
+    ['Why must I answer questions about the images?', 'Some failures cannot be seen in the numbers. If liver signal has vanished before the first echo, vessel signal can look like a clean, normal curve. In simulation this caused most of the remaining false-normal results.'],
+    ['How are ROIs and slices combined?', 'Each ROI is fitted alone. R2* is then averaged with equal weight across all measurable ROIs. An ROI that decayed too fast to measure blocks the result, because averaging the rest would underestimate iron.'],
+    ['When should I use a map instead of ROI signals?', 'Use a fat- and noise-corrected R2* map if your scanner makes one, above all when the liver is fatty. ROI signals cannot be corrected for fat.'],
+    ['Does the Excel workbook use the new method?', 'No. The workbook still uses version 2.0.0.'],
     ['My result differs from another calculator. Why?', 'The most common reasons are a different number of echoes used, log-linear instead of exponential fitting, and a different 3 T step. The model comparison and calibration comparison show how much each choice matters for your data.'],
-    ['Is a high R² proof of a good measurement?', 'No. Three points can give an R² of 0.998 with almost no information about R2*. Look at the scatter range and the number of usable echoes as well.'],
+    ['Is a high R² proof of a good measurement?', 'No. Three points can give an R² of 0.998 with almost no information about R2*. Look at the plausible range and the number of usable echoes too.'],
     ['My normal heart scan has an R² of 0.94. Is it bad?', 'Not necessarily. When the signal barely falls there is little change to explain, so R² drops even with small errors. The calculator uses residual error instead in that case.'],
-    ['How does it compare with the isodense.com calculator?', 'That tool documents the same equations (Garbowski, Carpenter, Storey) and the same published truncation rule, and says no result is accepted when the rule is not met. This one explains why a result failed, reports uncertainty, compares models and calibrations, and publishes its code and tests. No code was copied.'],
+    ['How does it compare with the isodense.com calculator?', 'That tool documents the same equations (Garbowski, Carpenter, Storey) and the same published truncation rule, and says no result is accepted when the rule is not met. This one explains why a result failed, reports uncertainty, compares methods and calibrations, and publishes its code and tests. No code was copied.'],
     ['Can I use a 2.89 T scanner?', 'Yes. Choose 2.89 T so that the matching Hernando calibration is used. The Storey and Alam conversions treat it as 3 T.'],
     ['Does it work offline?', 'Yes. Download the repository and open index.html.'],
     ['Which units does LIC use?', 'Milligrams of iron per gram of dry liver. Multiply by 17.9 for µmol/g.']
   ];
   $('faq').innerHTML = '<h3>Questions</h3>' + faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
   $('refs').innerHTML = Object.entries(D.REFS).map(([k, r]) => `<li id="ref-${k}">${r[0]} ${r[1]} <i>${r[2]}</i>.${r[3] ? ` <a href="https://doi.org/${r[3]}">doi:${r[3]}</a>` : ''}</li>`).join('');
-  $('hist').innerHTML = tbl(['Version', 'Date', 'Changes'], D.HISTORY); $('ver').textContent = 'Version ' + E.VERSION;
+  $('hist').innerHTML = tbl(['Version', 'Date', 'Changes'], D.HISTORY); $('ver').textContent = 'Version 3.1 — Research and Educational Use (heart engine ' + E.VERSION + ')';
 })();
