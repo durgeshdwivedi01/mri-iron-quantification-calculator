@@ -3,13 +3,14 @@
   'use strict';
   const num = v => { if (typeof v === 'number') return v;
     let x = String(v == null ? '' : v).trim().replace(/\s*(ms|msec|milliseconds?)$/i, ''); if (x === '') return NaN; if (/^[-+]?\d{1,3}(,\d{3})+\.\d+$/.test(x) || /^[-+]?\d{1,3}(,\d{3}){2,}$/.test(x)) x = x.replace(/,/g, ''); /* 1,306.2 */
+    if (/^[-+]?\d{1,3}(\.\d{3})+,\d+$/.test(x)) x = x.replace(/\./g, ''); /* 1.306,2 */
     if (/^[-+]?[1-9]\d{0,2},\d{3}$/.test(x)) return NaN; /* 1,306 could mean 1306 or 1.306, so it is refused */
     if (/^[-+]?\d+,\d+$/.test(x)) x = x.replace(',', '.'); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? parseFloat(x) : NaN; };
   /* Accepts pasted Excel cells, CSV and scanner ROI exports such as "0.9ms,812.4,798.1". */
   function parseText(text) {
     const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).filter(l => l.trim() !== ''); if (!lines.length) throw new Error('Nothing to read: the text is empty.');
     const body = lines.slice(-Math.max(1, lines.length - 1)), cnt = c => body.filter(l => l.includes(c)).length, d = cnt('\t') > body.length / 2 ? '\t' : cnt(';') > body.length / 2 ? ';' : cnt(',') ? ',' : /\s{1,}/;
-    return parseRows(lines.map((l, i) => { let c = d === ',' || d === ';' ? cells(l, d) : l.split(d); if (i === 0 && /[a-z]/i.test(l) && d !== '\t') c = l.split(/[\t,;]/); return c.map(v => v.trim().replace(/^"|"$/g, '')); }));
+    return parseRows(lines.map((l, i) => { let c = d === ',' || d === ';' ? cells(l, d) : l.split(d); if (i === 0 && /[a-z]/i.test(l) && d !== '\t') c = l.split(/[\t,;]/); return c.map(v => { v = v.trim().replace(/^"|"$/g, ''); return d === ';' && /^[-+]?\d+,\d+$/.test(v) ? v.replace(',', '.') : v; }); })); /* in a semicolon file, a comma is the decimal sign */
   }
   /* Splits one delimited line, respecting quotes: "1,306.2" is one cell. */
   function cells(l, d) { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const h = l[i]; if (h === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; } else if (h === d && !q) { o.push(c); c = ''; } else c += h; } o.push(c); return o; }
@@ -22,12 +23,13 @@
     let head = first > 0 ? rows[first - 1].map(c => String(c == null ? '' : c)) : [], data = rows.slice(first).map(r => r.map(num)); const notes = []; if (odd.length) notes.push('Row ' + [...new Set(odd)].join(', ') + ': a number like "1,306" could mean 1306 or 1.306, so it was left out. Remove the comma and import again.');
     /* Start at a column headed TE or echo time, and drop columns that hold no numbers. */
     const tc = head.findIndex(h => /^\s*(te\b|echo\s*times?)/i.test(h)); if (tc > 0) { data = data.map(r => r.slice(tc)); head = head.slice(tc); }
+    const sdc = head.map((h, i) => i > 0 && /(^|[^a-z])(sd|std|stdev|std\.? ?dev|standard deviation)([^a-z]|$)/i.test(h) ? i : -1).filter(i => i > 0); if (sdc.length) { data = data.map(r => r.filter((_, i) => !sdc.includes(i))); head = head.filter((_, i) => !sdc.includes(i)); notes.push('Skipped ' + sdc.length + ' standard-deviation column(s).'); }
     const wide = Math.max(...data.map(r => r.length)), keep = Array.from({ length: wide }, (_, i) => i).filter(i => i === 0 || data.some(r => r[i] !== undefined && !Number.isNaN(r[i]))); data = data.map(r => keep.map(i => r[i] === undefined ? NaN : r[i])); head = keep.map(i => head[i] || '');
     let end = data.findIndex(r => r.filter(v => !Number.isNaN(v)).length < 1); if (end > 0) { { const lost = data.slice(end).filter(r => r.some(v => !Number.isNaN(v))).length; notes.push('Stopped at the first row without numbers (row ' + (first + end + 1) + ')' + (lost ? '; ' + lost + ' later row(s) with numbers were NOT read.' : '.')); } data = data.slice(0, end); }
     /* A first column 1, 2, 3... is an echo number only if the next column rises like echo times (signals fall). */
     const w = Math.max(...data.map(r => r.length)); if (data.length > 2 && w > 2 && data.every((r, i) => r[0] === i + 1) && data.every((r, i) => r[1] > 0 && (i === 0 || r[1] > data[i - 1][1]))) { data = data.map(r => r.slice(1)); head = head.slice(1); notes.push('Ignored the echo-number column.'); }
     let W = 0; data.forEach(r => r.forEach((v, i) => { if (!Number.isNaN(v)) W = Math.max(W, i); })); if (W < 1) throw new Error('Only one column of numbers was found. Echo time and at least one signal column are needed.');
-    if (W > 6) { notes.push('Only the first 6 of ' + W + ' signal columns were read.'); W = 6; }
+    if (W > 18) { notes.push('Only the first 18 of ' + W + ' signal columns were read.'); W = 18; }
     if (data.length > 40) throw new Error('More than 40 rows of numbers were found. This does not look like multi-echo ROI data.');
     const at = (r, i) => r[i] === undefined ? NaN : r[i]; return { te: data.map(r => at(r, 0)), rois: Array.from({ length: W }, (_, k) => data.map(r => at(r, k + 1))), names: Array.from({ length: W }, (_, k) => head[k + 1] || ''), notes, te_header: tc >= 0 };
   }
@@ -38,9 +40,9 @@
   const unx = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&');
   async function readXlsx(buf) {
     const z = await unzip(buf); let ss = []; if (z['xl/sharedStrings.xml']) ss = [...(await z['xl/sharedStrings.xml']()).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => unx([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t => t[1]).join('')));
-    const names = Object.keys(z).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => a.match(/\d+/)[0] - b.match(/\d+/)[0]); let err, first = null;
-    for (const nme of names) { const x = await z[nme](), rows = []; for (const r of x.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) { const row = []; for (const c of r[1].matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) { const ref = (c[1].match(/r="([A-Z]+)/) || [])[1] || 'A'; let ix = 0; for (const h of ref) ix = ix * 26 + h.charCodeAt(0) - 64; const t = (c[1].match(/t="(\w+)"/) || [])[1], b = c[2] || '', val = (b.match(/<v[^>]*>([\s\S]*?)<\/v>/) || [])[1]; row[ix - 1] = t === 's' ? ss[+val] : t === 'inlineStr' ? unx((b.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [, ''])[1]) : val === undefined ? '' : t === 'str' ? unx(val) : +val; } rows.push(Array.from(row, v => v === undefined ? '' : v)); }
-      try { const p = parseRows(rows); if (names.length > 1) p.notes.push('Read worksheet ' + nme.match(/\d+/)[0] + '.'); if (p.te_header) return p; first = first || p; } catch (e) { err = err || e; } } if (first) return first; throw err || new Error('The workbook has no worksheets.');
+    const names = Object.keys(z).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => a.match(/\d+/)[0] - b.match(/\d+/)[0]); let err, first = null, nof = 0;
+    for (const nme of names) { const x = await z[nme](), rows = []; for (const r of x.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) { const row = []; for (const c of r[1].matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) { const ref = (c[1].match(/r="([A-Z]+)/) || [])[1] || 'A'; let ix = 0; for (const h of ref) ix = ix * 26 + h.charCodeAt(0) - 64; const t = (c[1].match(/t="(\w+)"/) || [])[1], b = c[2] || '', val = (b.match(/<v[^>]*>([\s\S]*?)<\/v>/) || [])[1]; row[ix - 1] = t === 's' ? ss[+val] : t === 'inlineStr' ? unx((b.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [, ''])[1]) : val === undefined || val === '' ? (/<f[ >\/]/.test(b) && nof++, '') : t === 'str' ? unx(val) : +val; } rows.push(Array.from(row, v => v === undefined ? '' : v)); }
+      try { const p = parseRows(rows); if (nof) p.notes.push(nof + ' formula cell(s) had no stored value and were left blank. Open the file in Excel, save it and import again.'); if (names.length > 1) p.notes.push('Read worksheet ' + nme.match(/\d+/)[0] + '.'); if (p.te_header) return p; first = first || p; } catch (e) { err = err || e; } } if (first) return first; if (nof) throw new Error('This workbook contains formulas without stored values. Open it in Excel, save it and import again.'); throw err || new Error('The workbook has no worksheets.');
   }
   /* ---------- minimal XLSX writer: sheets = [{name, rows:[[...]]}] ---------- */
   const T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ c >>> 1 : c >>> 1; t[n] = c >>> 0; } return t; })(), crc = u => { let c = ~0; for (const b of u) c = T[(c ^ b) & 255] ^ c >>> 8; return ~c >>> 0; };
@@ -58,5 +60,7 @@
   }
   /* Quote for CSV; a leading = + - @ in text is neutralized so a spreadsheet does not run it. */
   const toCsv = rows => '\uFEFF' + rows.map(r => r.map(v => { if (v === null || v === undefined) return ''; let s = String(v); if (typeof v !== 'number' && /^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
-  return { num, parseText, parseRows, readXlsx, writeXlsx, toCsv };
+  /* "Slice 8 ROI A", "S8 A", "SL 8 - B" -> slice and ROI; "ROI A" -> ROI only. */
+  function roiName(h) { const x = String(h || '').trim(); let m = x.match(/^(?:slice|sl|s)\s*[-_.:#]?\s*(\d+)\s*[-_,/:|]?\s*(?:roi)?\s*[-_.:#]?\s*([\w]{1,8})$/i); if (m) return { slice: m[1], id: m[2] }; m = x.match(/^(?:roi)?\s*[-_.:#]?\s*([\w]{1,8})$/i); return { slice: '', id: m && !/^(signal|mean|value|roi)$/i.test(m[1]) ? m[1] : '' }; }
+  return { num, roiName, parseText, parseRows, readXlsx, writeXlsx, toCsv };
 });
