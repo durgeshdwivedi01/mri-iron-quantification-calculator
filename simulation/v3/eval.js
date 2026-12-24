@@ -1,0 +1,15 @@
+'use strict';
+/* node eval.js in.jsonl out.jsonl : runs the website's own code on stored examinations. */
+const A = require('../../assets/liver-auto.js'), E = require('../../assets/engine.js'), M = require('../models.js'), P0 = require('../auto.js'), fs = require('fs'), rl = require('readline');
+const lic = (r, B) => r > 0 ? E.iron(r, 'liver', B, 'garbowski', 'storey').value : null, g = x => x === null ? null : E.LIC_GRADES.indexOf(E.gradeLiver(x)), Q = { acceptable: 0, caution: 1, unreliable: 2 }, f = x => x > -1e99 && Number.isFinite(x) ? +x.toPrecision(6) : null;
+let idx = 1; (async () => { const out = fs.createWriteStream(process.argv[3]); for await (const l of rl.createInterface({ input: fs.createReadStream(process.argv[2]) })) { if (!l) continue; const c = JSON.parse(l), R = 1000 / c.T2, ix = c.s.map((_, i) => i).filter(i => c.s[i] > 0), t = Float64Array.from(ix, i => c.te[i]), s = Float64Array.from(ix, i => c.s[i]);
+  let G = 1.2533141; for (let j = 1; j < c.L; j++) G *= (j + .5) / j; const us = ix.filter(i => 1000 * Math.exp(-c.te[i] / c.T2) > 3 * G * 1000 / c.snr).length;
+  const o = { k: c.k, B: c.B, T2: c.T2, te1: c.te1, dte: c.dte, n: c.n, snr: c.snr, L: c.L, np: c.np, vf: c.vf, ff: c.ff, us, L0: f(lic(R, c.B)), g0: g(lic(R, c.B)) }, put = (nm, r, lo, hi, q) => { o[nm] = [f(r), f(lo), hi === Infinity ? 1e9 : f(hi), q, g(lic(r, c.B))]; };
+  const v = E.analyze({ organ: 'liver', field: c.B, te: c.te, rois: [c.s.map(x => x === null ? NaN : x)], method: 'truncation' }); put('v2', v.R2, v.ciR2 && v.ciR2[0], v.ciR2 && v.ciR2[1], Q[v.qc]);
+  const w = P0.auto(t, s); put('proto', 1000 * w.R, 1000 * (w.R - w.h), 1000 * (w.R + w.h), w.qc);
+  const a = A.auto(t, s); put('v3', a.R ? 1000 * a.R : null, a.ci && 1000 * a.ci[0], a.ci && 1000 * a.ci[1], Q[a.qc]); o.f = a.flags.filter(x => x.level !== 'info').map(x => (x.level[0] === 'u' ? '!' : '') + x.code).join(' '); o.m = a.model; o.x = a.R ? [f(a.rel), f(a.F), a.up === Infinity ? 1e9 : f(a.up), f(a.dn), a.model === 'plateau' ? 1 : 0, f(a.undetected || 0), f(a.P / s[0]), f(a.S0)] : null;
+  /* Muscle on the first echo: liver S0 / muscle S0 is log-normal, median 1.25, SD 0.3 (allows coil shading). Ideal reader: places the muscle ROI correctly. */
+  const S0 = c.clip !== undefined && c.gsd !== undefined ? 4095 / (c.clip || 3) : 1000, r1 = ((idx * 0.6180339887) % 1) || .5, r2 = (idx * 0.7548776662 + .3) % 1; idx++; const mus = Math.min(4095, S0 / Math.exp(Math.log(1.25) + .3 * Math.sqrt(-2 * Math.log(r1)) * Math.cos(2 * Math.PI * r2)) * Math.exp(-c.te1 / (c.B > 2 ? 25 : 35)));
+  const am = A.auto(t, s, { muscle: mus }); put('v3m', am.R ? 1000 * am.R : null, am.ci && 1000 * am.ci[0], am.ci && 1000 * am.ci[1], Q[am.qc]);
+  const n = t.length, al = M.mono(t, s, n), ln = M.loglin(t, s, n), of = M.offset(t, s, n), q = M.quadFree(t, s, n); o.all = al && f(1000 * al.R); o.ln = ln && f(1000 * ln.R); o.of = of && f(1000 * of.R); o.qf = q && f(1000 * q.R);
+  out.write(JSON.stringify(o) + '\n'); } out.end(); })();
