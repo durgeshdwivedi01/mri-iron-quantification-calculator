@@ -1,0 +1,62 @@
+/* File input and output, entirely in the browser. No third-party code. */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.IronIO = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const num = v => { if (typeof v === 'number') return v;
+    let x = String(v == null ? '' : v).trim().replace(/\s*(ms|msec|milliseconds?)$/i, ''); if (x === '') return NaN; if (/^[-+]?\d{1,3}(,\d{3})+\.\d+$/.test(x) || /^[-+]?\d{1,3}(,\d{3}){2,}$/.test(x)) x = x.replace(/,/g, ''); /* 1,306.2 */
+    if (/^[-+]?[1-9]\d{0,2},\d{3}$/.test(x)) return NaN; /* 1,306 could mean 1306 or 1.306, so it is refused */
+    if (/^[-+]?\d+,\d+$/.test(x)) x = x.replace(',', '.'); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? parseFloat(x) : NaN; };
+  /* Accepts pasted Excel cells, CSV and scanner ROI exports such as "0.9ms,812.4,798.1". */
+  function parseText(text) {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).filter(l => l.trim() !== ''); if (!lines.length) throw new Error('Nothing to read: the text is empty.');
+    const body = lines.slice(-Math.max(1, lines.length - 1)), cnt = c => body.filter(l => l.includes(c)).length, d = cnt('\t') > body.length / 2 ? '\t' : cnt(';') > body.length / 2 ? ';' : cnt(',') ? ',' : /\s{1,}/;
+    return parseRows(lines.map((l, i) => { let c = d === ',' || d === ';' ? cells(l, d) : l.split(d); if (i === 0 && /[a-z]/i.test(l) && d !== '\t') c = l.split(/[\t,;]/); return c.map(v => v.trim().replace(/^"|"$/g, '')); }));
+  }
+  /* Splits one delimited line, respecting quotes: "1,306.2" is one cell. */
+  function cells(l, d) { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const h = l[i]; if (h === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; } else if (h === d && !q) { o.push(c); c = ''; } else c += h; } o.push(c); return o; }
+  function parseRows(rows) {
+    rows = rows.filter(r => r.some(c => c !== '' && c != null)); let first = rows.findIndex((r) => r.filter(c => !Number.isNaN(num(c))).length >= 2);
+    if (first < 0) throw new Error('No rows with an echo time and a signal were found. Expected echo time in the first column and one column per ROI.');
+    /* Keep earlier rows that have an echo time but no usable signal, so a missing first echo is reported, not lost. */
+    while (first > 0 && !Number.isNaN(num(rows[first - 1][0]))) first--;
+    const odd = []; rows.slice(first).forEach((r, i) => r.forEach(c => { if (/^\s*[1-9]\d{0,2},\d{3}\s*$/.test(String(c))) odd.push(i + 1); }));
+    let head = first > 0 ? rows[first - 1].map(c => String(c == null ? '' : c)) : [], data = rows.slice(first).map(r => r.map(num)); const notes = []; if (odd.length) notes.push('Row ' + [...new Set(odd)].join(', ') + ': a number like "1,306" could mean 1306 or 1.306, so it was left out. Remove the comma and import again.');
+    /* Start at a column headed TE or echo time, and drop columns that hold no numbers. */
+    const tc = head.findIndex(h => /^\s*(te\b|echo\s*times?)/i.test(h)); if (tc > 0) { data = data.map(r => r.slice(tc)); head = head.slice(tc); }
+    const wide = Math.max(...data.map(r => r.length)), keep = Array.from({ length: wide }, (_, i) => i).filter(i => i === 0 || data.some(r => r[i] !== undefined && !Number.isNaN(r[i]))); data = data.map(r => keep.map(i => r[i] === undefined ? NaN : r[i])); head = keep.map(i => head[i] || '');
+    let end = data.findIndex(r => r.filter(v => !Number.isNaN(v)).length < 1); if (end > 0) { { const lost = data.slice(end).filter(r => r.some(v => !Number.isNaN(v))).length; notes.push('Stopped at the first row without numbers (row ' + (first + end + 1) + ')' + (lost ? '; ' + lost + ' later row(s) with numbers were NOT read.' : '.')); } data = data.slice(0, end); }
+    /* A first column 1, 2, 3... is an echo number only if the next column rises like echo times (signals fall). */
+    const w = Math.max(...data.map(r => r.length)); if (data.length > 2 && w > 2 && data.every((r, i) => r[0] === i + 1) && data.every((r, i) => r[1] > 0 && (i === 0 || r[1] > data[i - 1][1]))) { data = data.map(r => r.slice(1)); head = head.slice(1); notes.push('Ignored the echo-number column.'); }
+    let W = 0; data.forEach(r => r.forEach((v, i) => { if (!Number.isNaN(v)) W = Math.max(W, i); })); if (W < 1) throw new Error('Only one column of numbers was found. Echo time and at least one signal column are needed.');
+    if (W > 6) { notes.push('Only the first 6 of ' + W + ' signal columns were read.'); W = 6; }
+    if (data.length > 40) throw new Error('More than 40 rows of numbers were found. This does not look like multi-echo ROI data.');
+    const at = (r, i) => r[i] === undefined ? NaN : r[i]; return { te: data.map(r => at(r, 0)), rois: Array.from({ length: W }, (_, k) => data.map(r => at(r, k + 1))), names: Array.from({ length: W }, (_, k) => head[k + 1] || ''), notes, te_header: tc >= 0 };
+  }
+  /* ---------- minimal XLSX reader ---------- */
+  async function inflate(u8) { const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+  async function unzip(buf) { const u = new Uint8Array(buf), v = new DataView(buf); let e = u.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('This is not a readable .xlsx file. Save it as .xlsx or .csv and try again.');
+    const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true); const out = {}; for (let i = 0; i < n; i++) { const m = v.getUint16(p + 10, true), cs = v.getUint32(p + 20, true), us = v.getUint32(p + 24, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true), name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)); if (us < 2e7) out[name] = async () => { const s = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), d = u.subarray(s, s + cs); return new TextDecoder().decode(m === 0 ? d : await inflate(d)); }; p += 46 + nl + xl + cl; } return out; }
+  const unx = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&');
+  async function readXlsx(buf) {
+    const z = await unzip(buf); let ss = []; if (z['xl/sharedStrings.xml']) ss = [...(await z['xl/sharedStrings.xml']()).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => unx([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t => t[1]).join('')));
+    const names = Object.keys(z).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => a.match(/\d+/)[0] - b.match(/\d+/)[0]); let err, first = null;
+    for (const nme of names) { const x = await z[nme](), rows = []; for (const r of x.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) { const row = []; for (const c of r[1].matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) { const ref = (c[1].match(/r="([A-Z]+)/) || [])[1] || 'A'; let ix = 0; for (const h of ref) ix = ix * 26 + h.charCodeAt(0) - 64; const t = (c[1].match(/t="(\w+)"/) || [])[1], b = c[2] || '', val = (b.match(/<v[^>]*>([\s\S]*?)<\/v>/) || [])[1]; row[ix - 1] = t === 's' ? ss[+val] : t === 'inlineStr' ? unx((b.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [, ''])[1]) : val === undefined ? '' : t === 'str' ? unx(val) : +val; } rows.push(Array.from(row, v => v === undefined ? '' : v)); }
+      try { const p = parseRows(rows); if (names.length > 1) p.notes.push('Read worksheet ' + nme.match(/\d+/)[0] + '.'); if (p.te_header) return p; first = first || p; } catch (e) { err = err || e; } } if (first) return first; throw err || new Error('The workbook has no worksheets.');
+  }
+  /* ---------- minimal XLSX writer: sheets = [{name, rows:[[...]]}] ---------- */
+  const T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ c >>> 1 : c >>> 1; t[n] = c >>> 0; } return t; })(), crc = u => { let c = ~0; for (const b of u) c = T[(c ^ b) & 255] ^ c >>> 8; return ~c >>> 0; };
+  const xe = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), col = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  function writeXlsx(sheets) {
+    const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/relationships', f = {};
+    f['[Content_Types].xml'] = H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>';
+    f['_rels/.rels'] = H + `<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+    f['xl/workbook.xml'] = H + `<workbook xmlns="${M}" xmlns:r="${R}"><sheets>` + sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>';
+    f['xl/_rels/workbook.xml.rels'] = H + `<Relationships xmlns="${P}">` + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + '</Relationships>';
+    sheets.forEach((s, i) => { const w = Math.max(...s.rows.map(r => r.length), 1); f[`xl/worksheets/sheet${i + 1}.xml`] = H + `<worksheet xmlns="${M}"><cols><col min="1" max="1" width="34" customWidth="1"/>` + (w > 1 ? `<col min="2" max="${w}" width="18" customWidth="1"/>` : '') + '</cols><sheetData>' + s.rows.map((r, y) => `<row r="${y + 1}">` + r.map((v, x) => v === null || v === undefined || v === '' ? '' : typeof v === 'number' && Number.isFinite(v) ? `<c r="${col(x)}${y + 1}"><v>${v}</v></c>` : `<c r="${col(x)}${y + 1}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('') + '</row>').join('') + '</sheetData></worksheet>'; });
+    const enc = new TextEncoder(), parts = [], cd = []; let off = 0; for (const [n, x] of Object.entries(f)) { const nb = enc.encode(n), d = enc.encode(x), c = crc(d), h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x21, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nb.length, true); parts.push(new Uint8Array(h.buffer), nb, d);
+      const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x800, true); e.setUint16(14, 0x21, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, nb.length, true); e.setUint32(42, off, true); cd.push(new Uint8Array(e.buffer), nb); off += 30 + nb.length + d.length; }
+    const cs = cd.reduce((a, b) => a + b.length, 0), z = new DataView(new ArrayBuffer(22)); z.setUint32(0, 0x06054b50, true); z.setUint16(8, Object.keys(f).length, true); z.setUint16(10, Object.keys(f).length, true); z.setUint32(12, cs, true); z.setUint32(16, off, true); const all = [...parts, ...cd, new Uint8Array(z.buffer)], u = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; all.forEach(b => { u.set(b, p); p += b.length; }); return u;
+  }
+  /* Quote for CSV; a leading = + - @ in text is neutralized so a spreadsheet does not run it. */
+  const toCsv = rows => '\uFEFF' + rows.map(r => r.map(v => { if (v === null || v === undefined) return ''; let s = String(v); if (typeof v !== 'number' && /^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+  return { num, parseText, parseRows, readXlsx, writeXlsx, toCsv };
+});
