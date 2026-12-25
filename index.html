@@ -5,13 +5,13 @@
 <title>FerroQuant Bharat: MRI iron quantification</title>
 <meta name="claude:search" content="Calculator for liver and heart iron from multi-echo MRI. Enter echo times and ROI signals, or a T2* or R2* value, at 1.5 T or 3 T. It fits the decay, estimates iron concentration, checks data quality and refuses to grade unreliable data. Includes ROI drawings, acquisition guidance and references.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="description" content="Transparent, referenced calculator for liver and myocardial iron from multi-echo MRI at 1.5 T and 3 T. Runs entirely in your browser.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header><div class="wrap">
-<h1>FerroQuant Bharat <small class="ver">Version 3.2</small></h1>
+<h1>FerroQuant Bharat <small class="ver">Version 3.3</small></h1>
 <p>An MRI-based liver and myocardial iron quantification platform. All measurements are processed in this browser and are not sent anywhere.</p>
 <nav aria-label="Sections">
 <a href="#calculator">Calculator</a><a href="#roi">ROI placement</a><a href="#acquisition">Acquisition</a><a href="#ranges">Reference ranges</a><a href="#methods">Methods</a><a href="#validation">Validation</a><a href="#faq">Help and FAQ</a><a href="#about">References and limits</a>
@@ -56,14 +56,21 @@
   <h2 class="step" id="st2"><span>2</span>Enter MRI measurements</h2>
   <div id="signalBox">
     <div id="entry">
-    <p>Enter the echo times (TE, in milliseconds) and corresponding mean ROI signal intensities obtained from your MRI workstation. You can enter the values manually, paste them from Excel, or upload a CSV or Excel file.</p>
+    <p>Enter the echo times (TE, in milliseconds) and corresponding mean ROI signal intensities obtained from your MRI workstation. You can enter the values manually, paste them from Excel, upload a CSV or Excel file, or import a screenshot of the ROI table.</p>
     <p class="note"><b>Important:</b> Confirm that the correct organ and field strength have been selected before importing measurements.</p>
+    <p class="note"><b>Best choice:</b> if your MRI workstation can export the numbers, upload that CSV or Excel file. If it cannot, type them or import a screenshot of the table and check every value.</p>
     <div class="drop noprint" id="drop">
-      <div class="three"><button id="manual">Enter manually</button><button id="open">Upload CSV / Excel</button><button id="showpaste" aria-expanded="false">Paste from Excel</button></div>
+      <div class="three four"><button id="open">Upload CSV / Excel</button><button id="manual">Enter manually</button><button id="showpaste" aria-expanded="false">Paste from Excel</button><button id="openShot" aria-expanded="false">Import ROI screenshot (JPEG / PNG)</button></div>
       <input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx" hidden>
       <div id="pastebox" hidden><label for="paste">Copy the cells in Excel, then paste them here</label><textarea id="paste" rows="6" placeholder="TE (ms)&#9;ROI A&#9;ROI B&#9;ROI C"></textarea><button id="dopaste" class="main" style="margin-top:6px">Use these values</button></div>
-      <p class="note" style="margin:8px 0 0">You can also drop a file here. More slices from the same series: <button id="openSlice" class="link">add another slice from a file</button></p>
+      <p class="note" style="margin:8px 0 0">You can also drop a file or picture here. More slices from the same series: <button id="openSlice" class="link">add another slice from a file</button></p>
       <p class="note" id="ioMsg" role="status" style="margin:6px 0 0"></p></div>
+    <div id="reader" class="reader noprint" hidden></div>
+    <details><summary>How to photograph the MRI console for import</summary>
+      <p>Photograph <b>only the ROI data table</b> from the MRI console. Avoid capturing the entire console window, which includes anatomical images, graphs, toolbars and potentially identifiable patient information.</p>
+      <div class="illus" id="shotIllus"></div>
+      <p class="note">Use the crop tool after import to select just the data table if your photograph includes extra content. Multiple photographs covering overlapping echo ranges from the same series can be merged.</p>
+    </details>
     <details><summary>How to prepare your Excel or CSV file</summary>
       <p>Use one row per echo. The first column should contain the echo time in milliseconds. The subsequent columns should contain the corresponding mean ROI signal intensities.</p>
       <div class="two fmt"><div><b>Heart — one ROI</b><table><thead><tr><th>TE (ms)</th><th>ROI A</th></tr></thead><tbody><tr><td>1.20</td><td>1200</td></tr><tr><td>2.20</td><td>1150</td></tr><tr><td>3.20</td><td>1100</td></tr></tbody></table></div><div><b>Liver — three ROIs</b><table><thead><tr><th>TE (ms)</th><th>ROI A</th><th>ROI B</th><th>ROI C</th></tr></thead><tbody><tr><td>1.20</td><td>1200</td><td>1300</td><td>1100</td></tr><tr><td>2.20</td><td>1100</td><td>1190</td><td>1010</td></tr><tr><td>3.20</td><td>1000</td><td>1080</td><td>930</td></tr></tbody></table></div></div>
@@ -199,6 +206,9 @@
 <ul><li><b>ROI signals: Garbowski.</b> It was calibrated against biopsy with magnitude images and truncated fitting, similar to the data this page fits. At 3 T it needs the Storey conversion, measured in few patients.</li>
 <li><b>Fat- and noise-corrected R2* maps: Hernando.</b> It gives a direct calibration for each field strength from 207 people, against an R2 MRI method, not biopsy. Used on ROI signals it is <b>not</b> automatically more accurate, and the page says so.</li></ul>
 <p><b>Not established:</b> no human tissue calibration of heart iron exists at 3 T. MIC at 3 T is therefore an estimate through conversion.</p>
+<h3>Philips reference workbook</h3>
+<p>The Philips reference Excel workbook provided for comparison uses log-linear exponential regression. Published literature describes Philips StarQuant as using monoexponential fitting with noise-floor correction (<a href="#ref-tipirneni2025">Tipirneni-Sajja 2025</a>, Table 3).</p>
+<p><b>Independence statement.</b> FerroQuant Bharat independently implements mathematical fitting and published iron calibration methods. It does not reproduce or claim equivalence to any manufacturer's proprietary algorithm.</p>
 <h3>Why values are sometimes converted to 1.5 T</h3>
 <p>T2* and R2* depend on field strength. The Garbowski (liver) and Carpenter (heart) equations were made from 1.5 T measurements, so 3 T values are converted before those equations are applied. A direct calibration for the field, such as Hernando for compatible liver R2* maps, needs no conversion.</p>
 <ul><li>Equivalent 1.5 T values are calculated, not measured.</li><li>Conversion does not make a 3 T scan equal to a validated 1.5 T scan.</li><li>Reporting them is optional.</li></ul>
@@ -250,8 +260,11 @@
 <h3>Privacy</h3><p>There are no cookies, analytics or external scripts. The page's security policy blocks it from sending data anywhere. Nothing is stored: closing the tab erases your data.</p>
 </section>
 </main>
-<footer><div class="wrap"><p class="fname">FerroQuant Bharat</p><p>An MRI-based liver and myocardial iron quantification platform. <span id="ver"></span></p><p>Developed by Durgesh K. Dwivedi | For research and educational use</p><p>For research and educational purposes only. This calculator is not a clinically validated medical device. Results require independent professional verification.</p><p><a href="#validation">Validation status</a> · <a href="#about">References and limits</a> · <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator">Source code and Excel workbook</a></p></div></footer>
+<footer><div class="wrap"><p class="fname">FerroQuant Bharat</p><p>An MRI-based liver and myocardial iron quantification platform. <span id="ver"></span></p><p>Developed by Durgesh K. Dwivedi | For research and educational use</p><p>FerroQuant Bharat — Educational and research use only. Not independently validated or approved as a diagnostic medical device. Results require verification by a qualified professional.</p><p><a href="#validation">Validation status</a> · <a href="#about">References and limits</a> · <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator">Source code and Excel workbook</a></p></div></footer>
 <div class="toast" id="toast" role="status"></div><div id="tip" role="tooltip" hidden></div>
-<script src="assets/engine.js"></script><script src="assets/liver-auto.js"></script><script src="assets/exam.js"></script><script src="assets/data.js"></script><script src="assets/io.js"></script><script src="assets/illus.js"></script><script src="assets/content.js"></script><script src="assets/app.js"></script>
+<script src="assets/engine.js"></script><script src="assets/liver-auto.js"></script><script src="assets/exam.js"></script><script src="assets/data.js"></script><script src="assets/io.js"></script><script src="assets/illus.js"></script><script src="assets/content.js"></script><script src="assets/reader-model.js"></script>
+<script src="assets/reader.js"></script>
+<script src="assets/reader-ui.js"></script>
+<script src="assets/app.js"></script>
 </body>
 </html>

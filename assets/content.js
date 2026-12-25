@@ -5,6 +5,7 @@
   const R = k => `<a href="#ref-${k}">${D.REFS[k][0].split(' ')[0]} ${D.REFS[k][2].match(/(19|20)\d\d/)[0]}</a>`, tbl = (h, r) => `<thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
   const sup = s => s.replace(/\^(−[\d.]+)/g, '<sup>$1</sup>'), COL = { normal: '#2f9e6e', borderline: '#a8b545', mild: '#e0a030', moderate: '#d06a2c', severe: '#9c2a1c' }; window.IronColors = COL; window.IronSup = sup;
   $('il1').innerHTML = IronIllus.liverGood; $('il2').innerHTML = IronIllus.liverBad; $('il3').innerHTML = IronIllus.heartGood; $('il4').innerHTML = IronIllus.heartBad;
+  if ($('shotIllus')) $('shotIllus').innerHTML = IronIllus.shotBad + IronIllus.shotGood;
 
   $('acq').innerHTML = tbl(['', 'Liver, 1.5 T', 'Liver, 3 T', 'Heart, 1.5 T', 'Heart, 3 T'], [
     ['<b>Essential</b>', '', '', '', ''],
@@ -59,6 +60,8 @@
     <p><a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator/blob/main/docs/v3/04-validation-report.md">Full validation report</a>, <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator/tree/main/docs/v3/review">reviewer reports</a> and <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator/blob/main/RELEASE_NOTES.md">release notes</a> on GitHub.</p>`;
 
   const faq = [
+    ['Can it read a screenshot of my ROI table?', 'Yes. In step 2, choose "Import ROI screenshot". Two independent readers read the printed echo times and ROI signals on your device. Where they differ, the cell is highlighted. The values are shown beside the picture. Compare the table with the picture, correct what is wrong, tick the confirmation, and choose "Use these values". Nothing is calculated before that. It does not read graphs or images, and it does not guess values that are hidden or cut off. If a long table needs scrolling, add one picture for each part.'],
+    ['How do I take a picture it can read well?', 'A direct screenshot works best. If you must use a phone, hold it straight in front of the screen, fill the picture with the table, and keep it sharp. The digits 6, 8 and 9 look alike in a blurred photo, so compare them first.'],
     ['Why does it refuse to give a grade?', 'The data or the image check cannot support one. The usual reason is that signal is lost after two or three echoes, so many iron levels fit equally well. Fast signal loss can itself mean high iron, so "indeterminate" never means normal. Follow the fix beside each red note.'],
     ['Why must I answer questions about the images?', 'Some failures cannot be seen in the numbers. If liver signal has vanished before the first echo, vessel signal can look like a clean, normal curve. In simulation this caused most of the remaining false-normal results.'],
     ['How are ROIs and slices combined?', 'Each ROI is fitted alone. R2* is then averaged with equal weight across all measurable ROIs. An ROI that decayed too fast to measure blocks the result, because averaging the rest would underestimate iron.'],
@@ -75,5 +78,5 @@
   $('faq').innerHTML = '<h3>Questions</h3>' + faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
   $('refs').innerHTML = Object.entries(D.REFS).map(([k, r]) => `<li id="ref-${k}">${r[0]} ${r[1]} <i>${r[2]}</i>.${r[3] ? ` <a href="https://doi.org/${r[3]}">doi:${r[3]}</a>` : ''}</li>`).join('');
   $('keyrefs').innerHTML = ['reeder2023', 'hernando2023', 'garbowski2014', 'carpenter2011', 'storey2007', 'schulzmenger2020'].map(k => { const r = D.REFS[k]; return `<li>${r[0]} ${r[1]} <i>${r[2]}</i>. <a href="https://doi.org/${r[3]}">doi:${r[3]}</a></li>`; }).join('');
-  $('hist').innerHTML = tbl(['Version', 'Date', 'Changes'], D.HISTORY); $('ver').textContent = 'Version 3.2 (liver Auto 3.1, heart engine ' + E.VERSION + ').';
+  $('hist').innerHTML = tbl(['Version', 'Date', 'Changes'], D.HISTORY); $('ver').textContent = 'Version 3.3 (liver Auto 3.1, heart engine ' + E.VERSION + ').';
 })();
