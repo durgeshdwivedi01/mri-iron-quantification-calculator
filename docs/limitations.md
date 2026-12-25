@@ -1,4 +1,4 @@
-# Known limitations of version 3.1
+# Known limitations of version 3.2
 
 **Status: research and educational use. The liver method is tested in simulation only. Clinical validation is pending.**
 
@@ -25,6 +25,9 @@
 ## Software
 15. The Excel workbook still uses version 2.0.0.
 16. Tested in Chrome. Not tested in Safari or Firefox.
+17. **A repeated or wrong slice name** puts a muscle signal on the wrong slice. Check slice names after every import.
+18. **Only the user can confirm a map unit.** T2* and R2* values overlap, so a wrong but confirmed unit is not always caught.
+19. **ROI screenshots** are not read or checked. Remove patient names from the picture first.
 
 ## Validation still needed
 - T2* phantom at each scanner and field strength.
