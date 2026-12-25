@@ -1,12 +1,14 @@
-# MRI iron quantification calculator
+# FerroQuant Bharat
+
+An MRI-based liver and myocardial iron quantification platform. Developed by Durgesh K. Dwivedi.
 
 Estimates liver and heart iron from multi-echo T2* MRI at 1.5 T and 3 T. It says when the data are not good enough to answer.
 
 **Website:** https://durgeshdwivedi01.github.io/mri-iron-quantification-calculator/
 
-**Version 3.1 — Research and Educational Use.** The liver method (Auto 3.1) is experimental and tested in simulation only. **Clinical validation is pending.** See the [release notes](RELEASE_NOTES.md) and [known limitations](docs/limitations.md).
+**Version 3.2 — User Experience and Reporting Update. Research and educational use.** The liver method (Auto 3.1) is experimental and tested in simulation only. **Clinical validation is pending.** See the [release notes](RELEASE_NOTES.md) and [known limitations](docs/limitations.md).
 
-> **Research and education only.** Not a medical device. No regulatory clearance. Not for diagnosis or treatment decisions.
+> For research and educational purposes only. This calculator is not a clinically validated medical device. Results require independent professional verification.
 
 ## What it does
 
@@ -15,7 +17,8 @@ Estimates liver and heart iron from multi-echo T2* MRI at 1.5 T and 3 T. It says
 - Reads pasted Excel cells, `.csv` (including Philips ROI exports) and `.xlsx`.
 - Reports T2*, R2*, LIC or MIC, a plausible range, and a published grade.
 - Gives no grade when data or images are not good enough, and explains why and what to do.
-- Makes a short report and a full report, for liver or heart, to save as PDF. Blank fillable templates are in `templates/`.
+- Opens empty. Simulated samples are kept apart from real measurements and marked on every report.
+- Makes a one-page report and a technical report, for liver or heart, to copy, print or save as PDF.
 - Shows how much the answer depends on the fitting model and the calibration.
 - Runs entirely in the browser. The page's security policy blocks all outgoing connections.
 
@@ -35,7 +38,7 @@ Estimates liver and heart iron from multi-echo T2* MRI at 1.5 T and 3 T. It says
 | `docs/limitations.md` | Known limitations |
 | `RELEASE_NOTES.md` | What changed, results, rollback |
 | `examples/` | Synthetic datasets |
-| `templates/` | Blank fillable PDF report templates |
+| `templates/` | Blank Excel and CSV measurement templates, and fillable PDF report templates |
 | `tests/`, `tools/` | Tests, simulation, workbook builder |
 
 ## Run it

@@ -38,3 +38,37 @@ test('review N6: removed ROIs are disclosed and a high one blocks', () => { cons
 test('review N10: no low grade when the range reaches 7 mg/g', () => { const t = [1.2, 2.2, 3.2, 4.2], r = L(t, [t.map((x, i) => 1000 * Math.exp(-x / 20) * (1 + [.002, -.003, .003, -.002][i]))], { field: 1.5 }); if (r.ciConc && r.ciConc[1] >= 7) assert.equal(r.grade, null); });
 test('review N12, N13: rounding at a limit, muscle from another slice', () => { assert.equal(X.dp(1.796), '1.796'); assert.equal(X.dp(1.77), '1.77'); assert.equal(X.dp(1.4), '1.4'); assert.equal(X.dp(6.97), '6.97'); assert.equal(X.dp(12.3), '12'); assert.equal(L(T16, [roi(T16, 13)], { muscle: { 7: 700 } }).qc, 'pending'); });
 test('review P5-P9: import of European numbers, SD columns and bare formulas', async () => { const p = IO.parseText('TE;S1 A;S1 B\n1,2;1.306,2;783,541\n2,2;1.100,0;650,25\n3,2;900,5;540,125\n4,2;750,0;450,5'); assert.deepEqual(p.te, [1.2, 2.2, 3.2, 4.2]); assert.equal(p.rois[0][0], 1306.2); assert.equal(p.rois[1][0], 783.541); const q = IO.parseText('TE,A mean,A SD,B mean,B SD\n1,800,20,790,21\n2,600,20,590,19\n3,450,18,440,17\n4,340,18,330,16'); assert.equal(q.rois.length, 2); assert.equal(q.rois[1][0], 790); assert.match(q.notes.join(' '), /standard-deviation/); assert.ok(Number.isNaN(IO.num('1,306'))); assert.equal(IO.num('1,306.2'), 1306.2); });
+
+/* ---------- version 3.2 ---------- */
+test('3.2: a muscle signal is never borrowed from another slice', () => {
+  const two = (m, T) => X.analyze({ organ: 'liver', field: 3, te: T16, rois: [{ slice: '1', id: 'A', s: roi(T16, T), on: true }, { slice: '2', id: 'A', s: roi(T16, T * 1.03, 11), on: true }], checks: yes, muscle: m });
+  for (const T of [13, 6.5, 4.4, 2.6]) { const r = two({ 1: 700 }, T); assert.equal(r.qc, 'pending'); assert.equal(r.grade, null); assert.ok(r.flags.some(f => f.code === 'muscle-needed' && /slice 2/.test(f.msg))); assert.equal(r.rois[1].auto.toMuscle || undefined, undefined); assert.ok(two({ 1: 700, 2: 700 }, T).grade); }
+});
+test('3.2: unreadable cells are reported, not dropped in silence', () => {
+  const a = IO.parseText('TE,A,B\n1,800,790\n2,n/a,600\n3,450,440'); assert.ok(Number.isNaN(a.rois[0][1])); assert.match(a.notes.join(' '), /1 cell is not a number.*row 2, column 2/);
+  const b = IO.parseText('TE,A,note\n1,800,ok\n2,600,ok\n3,450,ok'); assert.equal(b.rois.length, 1); assert.match(b.notes.join(' '), /Skipped 1 column.*note/);
+});
+test('3.2: grade limits have no gap or overlap', () => {
+  const k = v => E.gradeLiver(v).key; assert.deepEqual([1.7999, 1.8, 3.1999, 3.2, 6.9999, 7, 15, 15.0001].map(k), ['normal', 'borderline', 'borderline', 'mild', 'mild', 'moderate', 'moderate', 'severe']);
+  const h = (v, f) => E.gradeHeart(v, f).key; assert.deepEqual([20.001, 20, 10, 9.999].map(v => h(v, 1.5)), ['normal', 'moderate', 'moderate', 'severe']); for (const f of [3, 2.89]) assert.deepEqual([12.001, 12, 5.5, 5.499].map(v => h(v, f)), ['normal', 'moderate', 'moderate', 'severe']);
+});
+test('3.2: published calibration and conversion constants', () => {
+  const c = (id, r2) => E.applyCal(id, r2); assert.ok(Math.abs(c('hernando15', 100) - (0.02603 * 100 - 0.16)) < 1e-12); assert.ok(Math.abs(c('hernando30', 100) - (0.01349 * 100 - 0.03)) < 1e-12); assert.ok(Math.abs(c('hernando289', 100) - (0.014 * 100 - 0.03)) < 1e-12);
+  assert.ok(Math.abs(E.to15(211, 'liver', 'storey') - 111) < 1e-9); assert.ok(Math.abs(E.to15(173, 'heart', 'storey') - 100) < 1e-9); const r = X.analyze({ organ: 'liver', field: 3, te: T16, rois: [{ slice: '1', id: 'A', s: roi(T16, 6), on: true }], checks: yes, muscle: { 1: 700 } }); assert.equal(r.cal, 'garbowski');
+});
+
+test('3.2 review M3: any muscle value means every included slice needs its own', () => {
+  const s = T => roi(T16, T, 10, 60, 0, 300), base = m => X.analyze({ organ: 'liver', field: 1.5, te: T16, rois: [{ slice: '1', id: 'A', s: s(4), on: true }, { slice: '1', id: 'B', s: s(4.1), on: true }, { slice: '2', id: 'A', s: s(4), on: false, reason: 'vessel' }], checks: yes, muscle: m });
+  const r = base({ 2: 900 }); assert.equal(r.grade, null); assert.ok(codes(r).includes('muscle-needed')); assert.equal(base({ 1: 900, 2: 900 }).grade, null);
+});
+test('3.2 review C1, M1: heart map values need a confirmed unit and valid numbers', () => {
+  const h = (v, kind, c = {}) => X.analyze({ organ: 'heart', field: 1.5, workflow: 'map', kind, rois: v.map((x, i) => ({ slice: '1', id: 'AB'[i], value: x, on: true })), checks: Object.assign({}, yes, c) });
+  assert.equal(h([17], 'T2').grade.name, 'Iron overload'); assert.equal(h([17], 'T2', { unit: undefined }).grade, null); assert.equal(h([17], 'T2', { unit: 'no' }).grade, null); for (const v of [NaN, 0]) assert.equal(h([30, v], 'T2').grade, null); assert.equal(h([8], 'R2').grade, null); assert.ok(codes(h([17], 'R2')).includes('unit-check')); assert.equal(h([33], 'T2').grade.name, 'Normal');
+});
+test('3.2 review M4, M6: muscle columns and simulated files', () => {
+  const a = IO.parseText('TE,A,Muscle\n1,800,900\n2,600,850\n3,450,800'); assert.equal(a.rois.length, 1); assert.match(a.notes.join(' '), /"Muscle" was not used.*900/); assert.equal(IO.parseText('TE,S8 A,S8 B\n1,800,900\n2,600,850\n3,450,800').rois.length, 2);
+  for (const h of ['Muscles', 'Psoas', 'Erector spinae', 'S8 muscle mean', 'Muscle (paraspinal)', 'Background noise', 'Skeletal muscle', 'Paravertebral muscle', 'Muscle TE1', 'LV blood', 'Blood pool']) assert.equal(IO.parseText('TE,A,' + h + '\n1,800,900\n2,600,850\n3,450,800').rois.length, 1, h); for (const h of ['Lateral (no vessel)', 'Avoid vessels', 'S8 B', 'F', 'Segment VI, fat-free', 'ROI 3']) assert.equal(IO.parseText('TE,A,"' + h + '"\n1,800,900\n2,600,850\n3,450,800').rois.length, 2, h);
+  assert.match(IO.parseText('TE,A,Lateral (no vessel)\n1,800,900\n2,600,850\n3,450,800').notes.join(), /although its name mentions other tissue/); assert.equal(IO.parseText('TE,A,B\n1,800,900\n2,600,850\n3,450,800').notes.length, 0);
+  assert.equal(IO.parseText('Protocol optimised with simulated data\nTE,A\n1,800\n2,600\n3,450').rois.length, 1);
+  assert.throws(() => IO.parseText('SIMULATED DATA, educational purposes only\nTE,A\n1,800\n2,600'), /simulated/); assert.throws(() => IO.parseText('Echo,TE (ms),S1 A (simulated)\n1,1,800\n2,2,600'), /simulated/);
+});

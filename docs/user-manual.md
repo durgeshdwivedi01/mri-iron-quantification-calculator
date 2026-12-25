@@ -1,27 +1,29 @@
-# User manual
+# User manual, version 3.2
 
-1. **Study and scan.** Enter a patient name or study code, the date and the scanner if you wish. They stay on your device and are never part of a file name. Then choose ROI signals or map values, organ and field strength. Some Siemens "3 T" scanners run at 2.89 T.
-2. **Measurements.** Paste cells from Excel, or open a `.csv` or `.xlsx` file. The first column is echo time in ms, then one column per ROI. Check that every ROI has the right slice and ROI name. *Add another slice from file* joins a second slice from the same series.
-3. **Image check (required).** Look at the images, answer each question, and enter the **mean muscle signal on the first echo**: one ROI in back muscle, on the same slice, with the same image scaling. Normal and Borderline liver grades are not shown without it.
-4. **Read the quality banner first.**
+**New here?** Choose *Explore sample data* and pick a simulated dataset. Then choose *Analyze MRI measurements*, which clears the sample.
 
-| Banner | Meaning |
+1. **Study and scanner.** Choose organ, field strength and measurement type (marked *). For the liver, a fat- and noise-corrected R2* map is preferred when you have one. Some Siemens "3 T" scanners run at 2.89 T. Study details are optional. Use an anonymized study code where possible.
+2. **Enter MRI measurements.** Type them, upload a `.csv` or `.xlsx` file, or paste from Excel. One row per echo: echo time in ms, then one column per ROI. Blank templates are under *How to prepare your Excel or CSV file*. Read the summary below the table: it names missing, zero, repeated or unreadable values. Nothing is corrected for you. **Then tick the confirmation of organ and field strength.** Results are calculated after that.
+3. **Verify image quality.** Look at the images and answer each question. For the liver, enter the **mean paraspinal muscle signal at the first echo** for each slice: same slice, same image scaling. Normal and Borderline liver grades are not shown without it.
+4. **Review results and generate report.** Read the measurement quality first.
+
+| Measurement quality | Meaning |
 |---|---|
-| Image check needed | No grade yet. Finish step 3 |
-| Acceptable | No check raised a concern |
+| Quality checks needed | No grade yet. Complete step 3 |
+| Acceptable | No check raised a concern. Not proof that the value is right |
 | Caution | Usable after review. Read the notes |
 | Indeterminate | No grade. The gray number must not be reported. **It never means normal** |
 
-5. **Reports.** *Short report* holds the technique, findings, all reference ranges and the impression. *Full report* adds all data, fits, checks and comparisons. Titles and wording follow the organ and field strength you chose. Press *Save as PDF or print*, then choose *Save as PDF* as the printer. Tick the box in step 4 to add the converted 1.5 T values to the short report. Blank fillable templates are on the Help page. **Remove the patient name before sharing a report outside your hospital.**
+**Generate Report** makes one page. **Technical Report** adds every ROI, curve, residual, excluded echo and comparison, and your ROI screenshots. Then use *Copy Report*, *Print* or *Save as PDF*. **Remove patient details before sharing a report outside your hospital.**
 
-If you change data, slice or ROI names, organ, field strength or map type, or press Undo, the image check must be answered again. **Use *Open file*, a full paste or *Clear all* between patients.** New data also reset the fitting method, calibration and muscle values, and normally the study details. The last line of the image check names the organ, field strength **and patient name or code**: read it before ticking.
+Changing data, slice or ROI names, organ, field strength or map type, or pressing Undo, clears the confirmation and quality answers. **Use *Clear all* between patients.** Importing over existing data clears the study code, date and field strength.
 
 ## Which input?
 | You have | Use | Primary calibration |
 |---|---|---|
-| Mean ROI signal at each echo | ROI signals | Garbowski (with Storey at 3 T) |
-| A fat- and noise-corrected R2* map | Map values, "Fat- and noise-corrected" | Hernando for that field |
-| Any other map or typed value | Map values, "Other" or "Not sure" | Garbowski, with a caution |
+| Mean ROI signal at each echo | ROI signal intensities | Garbowski (with Storey at 3 T) |
+| A fat- and noise-corrected R2* map | R2*/T2* map values, "Fat- and noise-corrected" | Hernando for that field |
+| Any other map or typed value | R2*/T2* map values, "Other" or "Not sure" | Garbowski, with a caution |
 
 ## Common messages
 | Message | Usual cause | What to do |
