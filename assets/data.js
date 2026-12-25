@@ -17,7 +17,8 @@
     schulzmenger2020: ['Schulz-Menger J, Bluemke DA, Bremerich J, et al.', 'Standardized image interpretation and post-processing in cardiovascular magnetic resonance: 2020 update (SCMR).', 'J Cardiovasc Magn Reson 2020;22:19', '10.1186/s12968-020-00610-6'],
     taher2017: ['Taher AT, Saliba AN.', 'Iron overload in thalassemia: different organs at different rates.', 'Hematology Am Soc Hematol Educ Program 2017;2017:265–271', null],
     khadivi2021: ['Khadivi Heris H, Nejati B, Rezazadeh K, et al.', 'Evaluation of iron overload by cardiac and liver T2* in β-thalassemia: correlation with serum ferritin, heart function and liver enzymes.', 'J Cardiovasc Thorac Res 2021;13(1):54–60', '10.34172/jcvtr.2021.18'],
-    seema2024: ['Seema R, Kawaljeet Singh C, Anjali V, et al.', 'Role of magnetic resonance imaging (MRI) in liver iron quantification in thalassemic (thalassemia major) patients.', 'Egypt Liver J 2024;14:26', '10.1186/s43066-024-00330-x']
+    seema2024: ['Seema R, Kawaljeet Singh C, Anjali V, et al.', 'Role of magnetic resonance imaging (MRI) in liver iron quantification in thalassemic (thalassemia major) patients.', 'Egypt Liver J 2024;14:26', '10.1186/s43066-024-00330-x'],
+    tipirneni2025: ['Tipirneni-Sajja A, Shrestha U, Esparza J, et al.', 'State of the art quantification of liver iron with MRI: vendor implementation and available tools.', 'J Magn Reson Imaging 2025;61:1110–1132', '10.1002/jmri.29526']
   };
   const lin = (a, d, n) => Array.from({ length: n }, (_, i) => +(a + d * i).toFixed(2));
   /* Seeded Rician noise, so every visitor gets the same synthetic numbers. */
@@ -46,6 +47,7 @@
     { id: 'invalid', name: 'Liver, 3 T: faulty entries to find', organ: 'liver', field: 3, muscle: { 1: 700 }, te: [0.8, 1.6, 2.4, 2.4, 4.0, 4.8], rois: [[800, 610, 0, 380, 300, 235]], note: 'Contains a duplicate echo time and a zero signal.' }
   ];
   const HISTORY = [
+    ['3.3.0', 'preview', 'Screenshot import. Reads the TE and ROI table from a JPEG or PNG picture inside the browser. Every value is shown beside the picture and must be confirmed before it can be used. Calculations and safety limits are unchanged.'],
     ['3.2.0', '2026-12-25', 'User Experience and Reporting Update. New name, FerroQuant Bharat. Opens empty, with sample data kept apart from real measurements. Organ and field strength must be chosen and confirmed before any calculation. Four guided steps with completion status, input templates, short guidance, one-page report and technical report. Safety fixes: heart map unit must be chosen and confirmed, unreadable map values block the result, muscle columns are not read as ROIs, deleted ROIs are remembered, and a muscle signal is never used for another slice. Fitting and calibration unchanged.'],
     ['3.1.1', '2026-12-25', 'Short and full reports in a standard radiology format, with all reference ranges and automatic liver or heart wording. Optional scanner, institution and radiologist fields. Blank fillable PDF templates. No change to any calculation.'],
     ['3.1.0', '2026-12-25', 'Research and Educational Use. New liver method, Auto 3.1 (recommended, experimental; tested in simulation only). Slices and ROI names, duplicate check, required image check with a muscle reference, separate R2* map workflow, clinical and technical reports. Earlier fitting methods kept. Heart calculations unchanged.'],

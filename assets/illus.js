@@ -24,5 +24,58 @@
   const heartGood = wrap('Correct cardiac ROI: full-thickness mid-septum, clear of both blood pools', heartBase + `<path d="${arc(69, 91, 152, 208)}" fill="${G}" fill-opacity=".35" stroke="${G}" stroke-width="3" stroke-linejoin="round"/>` + t(240, 360, 'One ROI in the mid-septum, clear of both blood pools', G, 'middle', 15));
   const badArc = (a, b, c, d, n, r, an) => { const [x, y] = pt(r, an).split(' '); return `<path d="${arc(a, b, c, d)}" fill="${B}" fill-opacity=".3" stroke="${B}" stroke-width="3" stroke-dasharray="6 4"/>${t(x, +y + 5, n, '#fff', 'middle', 14)}`; };
   const heartBad = wrap('Incorrect cardiac ROIs: blood included, right ventricular insertion point, and lateral wall next to lung', heartBase + badArc(42, 82, 160, 196, 'A', 62, 178) + badArc(74, 112, 226, 252, 'B', 93, 239) + badArc(66, 106, -28, 28, 'C', 86, 0) + t(240, 360, 'A includes blood   B insertion point   C wall next to lung', B, 'middle', 15));
-  return { liverGood, liverBad, heartGood, heartBad };
+  /* Illustrative comparison: how to photograph the console for OCR import */
+  const consoleWrap = (label, body, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" font-family="Segoe UI,Arial,sans-serif">${body}</svg>`;
+  /* "Not recommended": full console screenshot with toolbars, anatomical image, graph, table — too much noise */
+  const shotBad = consoleWrap('Not recommended: photographing the entire console window', `<rect width="420" height="310" rx="6" fill="#2a2e32"/>
+<rect x="4" y="4" width="412" height="22" rx="3" fill="#454b50"/>
+<text x="12" y="19" fill="#aab" font-size="11">ImageView - WIP m-FFE_Liver</text>
+<rect x="390" y="8" width="10" height="10" rx="1" fill="none" stroke="#888" stroke-width="1.2"/><line x1="393" y1="17" x2="399" y2="11" stroke="#888" stroke-width="1.2"/>
+<rect x="6" y="30" width="200" height="150" rx="3" fill="#181c1e"/>
+<ellipse cx="106" cy="105" rx="80" ry="60" fill="#30383c"/>
+<ellipse cx="106" cy="105" rx="65" ry="50" fill="#454f54"/>
+<text x="106" y="109" fill="#8a9" font-size="10" text-anchor="middle">Anatomical image</text>
+<text x="106" y="123" fill="#c66" font-size="9" text-anchor="middle">(patient info visible)</text>
+<rect x="210" y="30" width="206" height="150" rx="3" fill="#181c1e"/>
+<text x="313" y="58" fill="#8a9" font-size="10" text-anchor="middle">Signal decay graph</text>
+<line x1="230" y1="160" x2="396" y2="160" stroke="#556" stroke-width="1"/>
+<line x1="230" y1="160" x2="230" y2="50" stroke="#556" stroke-width="1"/>
+<polyline points="240,70 260,85 280,100 300,112 320,125 340,138 360,148 380,155" fill="none" stroke="#6bf" stroke-width="1.5"/>
+<polyline points="240,80 260,92 280,106 300,118 320,130 340,143 360,152 380,157" fill="none" stroke="#f86" stroke-width="1.5"/>
+<rect x="6" y="184" width="166" height="120" rx="3" fill="#181c1e"/>
+<text x="14" y="200" fill="#aab" font-size="9">TE(ms) ROI A  ROI B</text>
+<text x="14" y="214" fill="#ccd" font-size="9">1.20   784.03 738.94</text>
+<text x="14" y="228" fill="#ccd" font-size="9">2.13   710.73 706.38</text>
+<text x="14" y="242" fill="#ccd" font-size="9">3.06   662.62 627.68</text>
+<text x="14" y="256" fill="#ccd" font-size="9">3.99   617.91 581.37</text>
+<text x="14" y="270" fill="#ccd" font-size="9">4.92   569.58 524.28</text>
+<text x="14" y="284" fill="#ccd" font-size="9">5.85   506.66 454.32</text>
+<text x="14" y="298" fill="#ccd" font-size="9">6.78   490.6  415.27</text>
+<rect x="176" y="184" width="240" height="120" rx="3" fill="#454b50"/>
+<text x="296" y="246" fill="#888" font-size="11" text-anchor="middle">Toolbars, buttons,</text>
+<text x="296" y="262" fill="#888" font-size="11" text-anchor="middle">other panels...</text>
+<rect x="2" y="2" width="416" height="306" rx="6" fill="none" stroke="${B}" stroke-width="3" stroke-dasharray="8 5"/>
+<text x="210" y="20" fill="${B}" font-size="11" font-weight="600" text-anchor="end">\u2718 Not recommended</text>`, 420, 310);
+
+  /* "Recommended": just the ROI data table, cropped tightly */
+  const shotGood = consoleWrap('Recommended: photograph only the data table', `<rect width="420" height="310" rx="6" fill="#f8fafa"/>
+<rect x="30" y="20" width="360" height="270" rx="4" fill="#181c1e"/>
+<rect x="40" y="30" width="340" height="250" rx="3" fill="#101416"/>
+<text x="50" y="55" fill="#9ab" font-size="11" font-weight="600">TE(ms)</text>
+<text x="140" y="55" fill="#f8a" font-size="11" font-weight="600">ROI D</text>
+<text x="230" y="55" fill="#8e8" font-size="11" font-weight="600">ROI E</text>
+<text x="310" y="55" fill="#fa8" font-size="11" font-weight="600">ROI F</text>
+<text x="50" y="80" fill="#ccd" font-size="12">1.20</text><text x="140" y="80" fill="#ccd" font-size="12">784.03</text><text x="230" y="80" fill="#ccd" font-size="12">738.94</text><text x="310" y="80" fill="#ccd" font-size="12">469.49</text>
+<text x="50" y="102" fill="#ccd" font-size="12">2.13</text><text x="140" y="102" fill="#ccd" font-size="12">710.73</text><text x="230" y="102" fill="#ccd" font-size="12">706.38</text><text x="310" y="102" fill="#ccd" font-size="12">456.95</text>
+<text x="50" y="124" fill="#ccd" font-size="12">3.06</text><text x="140" y="124" fill="#ccd" font-size="12">662.62</text><text x="230" y="124" fill="#ccd" font-size="12">627.68</text><text x="310" y="124" fill="#ccd" font-size="12">409.46</text>
+<text x="50" y="146" fill="#ccd" font-size="12">3.99</text><text x="140" y="146" fill="#ccd" font-size="12">617.91</text><text x="230" y="146" fill="#ccd" font-size="12">581.37</text><text x="310" y="146" fill="#ccd" font-size="12">373.21</text>
+<text x="50" y="168" fill="#ccd" font-size="12">4.92</text><text x="140" y="168" fill="#ccd" font-size="12">569.58</text><text x="230" y="168" fill="#ccd" font-size="12">524.28</text><text x="310" y="168" fill="#ccd" font-size="12">348.03</text>
+<text x="50" y="190" fill="#ccd" font-size="12">5.85</text><text x="140" y="190" fill="#ccd" font-size="12">506.66</text><text x="230" y="190" fill="#ccd" font-size="12">454.32</text><text x="310" y="190" fill="#ccd" font-size="12">311.18</text>
+<text x="50" y="212" fill="#ccd" font-size="12">6.78</text><text x="140" y="212" fill="#ccd" font-size="12">490.60</text><text x="230" y="212" fill="#ccd" font-size="12">415.27</text><text x="310" y="212" fill="#ccd" font-size="12">296.17</text>
+<text x="50" y="234" fill="#ccd" font-size="12">7.71</text><text x="140" y="234" fill="#ccd" font-size="12">442.89</text><text x="230" y="234" fill="#ccd" font-size="12">369.45</text><text x="310" y="234" fill="#ccd" font-size="12">257.37</text>
+<text x="50" y="256" fill="#ccd" font-size="12">8.64</text><text x="140" y="256" fill="#ccd" font-size="12">422.64</text><text x="230" y="256" fill="#ccd" font-size="12">334.67</text><text x="310" y="256" fill="#ccd" font-size="12">234.97</text>
+<rect x="28" y="18" width="364" height="274" rx="5" fill="none" stroke="${G}" stroke-width="3"/>
+<text x="210" y="306" fill="${G}" font-size="12" font-weight="600" text-anchor="middle">\u2714 Recommended: crop to the data table only</text>`, 420, 310);
+
+  return { liverGood, liverBad, heartGood, heartBad, shotBad, shotGood };
 });
