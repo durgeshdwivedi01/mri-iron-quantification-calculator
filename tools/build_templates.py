@@ -19,7 +19,7 @@ def build(path,liver):
     def head(sub):
         c.setFillColor(DEEP);c.rect(0,HT-58,W,58,stroke=0,fill=1);c.setFillColor(white);c.setFont('B',18);c.drawString(L,HT-30,f'{organ} iron MRI report');c.setFont('R',9.5);c.drawString(L,HT-46,sub)
     def foot(n):
-        c.setStrokeColor(LINE);c.line(L,40,RR,40);c.setFillColor(SOFT);c.setFont('R',8);c.drawString(L,28,'Research and educational use. Not a medical device. Interpretation is the responsibility of the reporting clinician.');c.drawString(L,17,'Template by Durgesh K. Dwivedi, for MRI iron calculator version 3.1.');c.drawRightString(RR,17,f'Page {n} of 2')
+        c.setStrokeColor(LINE);c.line(L,40,RR,40);c.setFillColor(SOFT);c.setFont('R',7);c.drawString(L,28,'For research and educational purposes only. This calculator is not a clinically validated medical device. Results require independent professional verification.');c.drawString(L,17,'FerroQuant Bharat, version 3.2. Template by Durgesh K. Dwivedi.');c.drawRightString(RR,17,f'Page {n} of 2')
     head('Full report template. Fill in on screen, then save or print.')
     y=HT-76;c.setFillColor(black)
     def label(t,x,y): para(c,t,x,y+13,170,P(9.5,SOFT))
@@ -62,10 +62,10 @@ def build(path,liver):
     table([(f'<b>{a}</b>',b) for a,b in X],[108,RR-L-108],['Grade','Suggested impression'])
     y-=8;title('Reference values');y-=4
     if liver:
-        table([('Normal','below 1.8'),('Borderline','1.8 to 3.2'),('Mild overload','3.2 to 7'),('Moderate overload','7 to 15'),('Severe overload','above 15')],[160,RR-L-160],['Grade','LIC, mg Fe/g dry weight, any field strength'])
+        table([('Normal','&lt;1.8'),('Borderline','1.8 to &lt;3.2'),('Mild overload','3.2 to &lt;7'),('Moderate overload','7 to 15'),('Severe overload','&gt;15')],[160,RR-L-160],['Grade','LIC, mg Fe/g dry weight, any field strength'])
         y=para(c,'Source: ESGAR/SAR guidelines, Reeder et al. Radiology 2023;307(1):e221856. These are iron concentrations. Do not apply 1.5 T T2* cut-offs to 3 T values.',L,y-5,RR-L,P(8.5,SOFT))
     else:
-        table([('Normal','above 20 ms','above 12 ms'),('Iron overload','10 to 20 ms','5.5 to 12 ms'),('Severe iron overload','below 10 ms','below 5.5 ms')],[160,150,RR-L-310],['Grade','T2* measured at 1.5 T','T2* measured at 3 T'])
+        table([('Normal','&gt;20 ms','&gt;12 ms'),('Iron overload','10 to 20 ms','5.5 to 12 ms'),('Severe iron overload','&lt;10 ms','&lt;5.5 ms')],[160,150,RR-L-310],['Grade','T2* measured at 1.5 T','T2* measured at 3 T'])
         y=para(c,'Source: SCMR reference values, Kawel-Boehm et al. J Cardiovasc Magn Reson 2025;27(1):101853. Use the column for the scanner used. Do not convert first.',L,y-5,RR-L,P(8.5,SOFT))
     y-=8;title('Before you sign');y-=3
     N=['Never write "Normal" if signal was lost before the first echo. Use "Indeterminate".','For ROI signals, report Normal or Borderline only if the muscle signal was checked.','Name the calibration, and keep the same one at follow-up.','Large or bright vessels in an ROI can hide severe iron. Look at the first echo.','Use a study code, not a patient name, when a report leaves your hospital system.'] if liver else ['Never write "Normal" if the septum was not clearly visible on the first two echoes. Use "Indeterminate".','Grade on T2* measured at the scanner\'s own field strength.','Heart iron (MIC) at 3 T is an estimate. No human tissue calibration exists at 3 T.','Use a study code, not a patient name, when a report leaves your hospital system.']
@@ -83,23 +83,23 @@ def short(path,liver):
     def h(t):
         nonlocal y
         y-=24;c.setFillColor(DEEP);c.setFont('B',11.5);c.drawString(L,y,t);y-=5
-    c.setFillColor(DEEP);c.setFont('B',16);c.drawString(L,y,f'MRI {O} IRON QUANTIFICATION');c.setFont('R',10);c.drawRightString(RR-72,y+1,'Field strength');ch('field_strength',RR-62,y-5,62,['3T','1.5T']);y-=10
+    c.setFillColor(DEEP);c.setFont('B',16);c.drawString(L,y,f'MRI {O} IRON QUANTIFICATION');c.setFont('R',10);c.drawRightString(RR-72,y+1,'Field strength');ch('field_strength',RR-62,y-5,62,['3 T','2.89 T','1.5 T']);y-=10
     X=L+190
-    for t,n in [('Patient name or code','patient'),('Date of MRI examination','exam_date'),('Scanner','scanner')]:y-=23;lab(t);tf(n,X,y,RR-X)
+    for t,n in [('Patient or study code','patient'),('Examination date','exam_date'),('MRI system','scanner')]:y-=23;lab(t);tf(n,X,y,RR-X)
     h('Technique');y-=66;org='Hepatic' if liver else 'Myocardial';roi='three hepatic parenchymal regions' if liver else 'one septal region'
     tf('technique',L,y,RR-L,66,f'{org} iron quantification was performed on a 3.0 Tesla MRI system using a multi-echo gradient-echo sequence. Quantitative analysis used {roi} of interest across ___ echoes, with monoexponential signal-decay fitting.',True)
     h('Quantitative findings');n0='Mean hepatic' if liver else 'Septal'
     for t,n,u in [(n0+' T2*','t2','ms'),(n0+' R2*','r2','s<super size=6.5>-1</super>'),('Estimated liver iron (LIC)','lic','mg Fe/g dry liver weight') if liver else ('Estimated heart iron (MIC)','mic','mg Fe/g dry heart weight')]:
         y-=23;lab(t);tf(n,X,y,110);para(c,u,X+118,y+15,190,P(10))
     y-=23;lab('Iron grade');ch('grade',X,y,190,['Select','Normal','Borderline','Mild overload','Moderate overload','Severe overload','Indeterminate: no grade given'] if liver else ['Select','Normal','Iron overload','Severe iron overload','Indeterminate: no grade given'])
-    R=[['LIC, mg Fe/g dry','Normal','Borderline','Mild','Moderate','Severe'],['Reference range','below 1.8','1.8-3.2','3.2-7','7-15','above 15']] if liver else [['Septal T2*','Normal','Iron overload','Severe'],['At 3T','above 12 ms','5.5-12 ms','below 5.5 ms'],['At 1.5T','above 20 ms','10-20 ms','below 10 ms']]
+    R=[['LIC, mg Fe/g dry','Normal','Borderline','Mild','Moderate','Severe'],['Reference range','<1.8','1.8 to <3.2','3.2 to <7','7 to 15','>15']] if liver else [['Septal T2*','Normal','Iron overload','Severe'],['At 3T','>12 ms','5.5 to 12 ms','<5.5 ms'],['At 1.5T','>20 ms','10 to 20 ms','<10 ms']]
     C=['#2f9e77','#a3b03a','#e09b2d','#cc6a2c','#97291f'] if liver else ['#2f9e77','#cc6a2c','#97291f'];n=len(C);t=Table(R,colWidths=[110]+[(RR-L-110)/n]*n,style=[('FONT',(0,0),(-1,-1),'R',9.5),('FONT',(0,0),(-1,0),'B',9.5),('ALIGN',(1,0),(-1,-1),'CENTER'),('GRID',(0,0),(-1,-1),.5,LINE)]+[('LINEABOVE',(i+1,0),(i+1,0),3,H(k)) for i,k in enumerate(C)]);_,hh=t.wrap(RR-L,300);y-=12+hh;t.drawOn(c,L,y)
     y-=26;lab('Fitting quality');tf('fitting_quality',X,y,RR-X)
     h('Impression');y-=62;tf('impression',L,y,RR-L,62,'',True)
     h('Limitations');y-=36;tf('limitations',L,y,RR-L,36,'',True)
     h('Methodology');y-=34;tf('methodology',L,y,RR-L,34,('LIC estimated using the Garbowski calibration with Storey field-strength conversion.' if liver else 'MIC estimated using the Carpenter calibration with Storey field-strength conversion. The grade uses the measured T2*, not MIC.'),True)
     y-=30;lab('Reporting radiologist');tf('radiologist',L+120,y,170);lab('Signature',L+305);c.setStrokeColor(SOFT);c.line(L+356,y+2,RR,y+2)
-    y=para(c,('Reference: ESGAR/SAR 2023.' if liver else 'Reference: SCMR 2025.')+' If signal was lost before the first echo, choose Indeterminate, never Normal. Edit the prefilled text to match the scan. For research and educational use. Not a medical device. Template by Durgesh K. Dwivedi.',L,y-9,RR-L,P(8.5,SOFT));print(path,round(y));assert y>24;c.save()
+    y=para(c,('Reference: ESGAR/SAR 2023.' if liver else 'Reference: SCMR 2025.')+' If signal was lost before the first echo, choose Indeterminate, never Normal. Edit the prefilled text to match the scan. For research and educational purposes only. This calculator is not a clinically validated medical device. Results require independent professional verification. FerroQuant Bharat, version 3.2. Template by Durgesh K. Dwivedi.',L,y-9,RR-L,P(8.5,SOFT));print(path,round(y));assert y>24;c.save()
 if __name__=='__main__':
     o=sys.argv[1]
     for n,l in (('Liver',True),('Heart',False)):build(f'{o}/{n}_iron_full_report.pdf',l);short(f'{o}/{n}_iron_short_report.pdf',l)
