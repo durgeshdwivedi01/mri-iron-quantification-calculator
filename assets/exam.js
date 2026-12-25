@@ -1,5 +1,5 @@
 /*
- * Examination layer, version 3.2: slices and ROIs, image checks, liver workflows, averaging and report wording.
+ * Examination layer, version 3.3: slices and ROIs, image checks, liver workflows, averaging and report wording.
  * Heart results come unchanged from engine.js (version 2.0.0). Pure functions, no DOM, no network.
  */
 (function (root, factory) {
@@ -7,7 +7,7 @@
   else root.IronExam = factory(root.IronEngine, root.LiverAuto);
 })(typeof self !== 'undefined' ? self : this, function (E, A) {
   'use strict';
-  const VERSION = '3.2.0', ALGORITHM = 'Liver Auto 3.1 (24 December 2026)', RANK = { info: 0, caution: 1, unreliable: 2 };
+  const VERSION = '3.3.0', ALGORITHM = 'Liver Auto 3.1 (24 December 2026)', RANK = { info: 0, caution: 1, unreliable: 2 };
   const F = (level, code, msg, fix) => ({ level, code, msg, fix: fix || '' }), worst = f => ['acceptable', 'caution', 'unreliable'][Math.max(0, ...f.map(x => RANK[x.level]))];
   const X = {
     cv: { v: 0.20, text: 'Variation between ROIs (coefficient of variation) that prompts caution' }, medianGap: { v: 0.10, text: 'Difference between mean and median R2* that prompts caution' }, validShare: { v: 0.5, text: 'Smallest share of included ROIs that must be measurable' },
