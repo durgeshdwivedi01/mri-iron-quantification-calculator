@@ -2,269 +2,419 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FerroQuant Bharat: MRI iron quantification</title>
-<meta name="claude:search" content="Calculator for liver and heart iron from multi-echo MRI. Enter echo times and ROI signals, or a T2* or R2* value, at 1.5 T or 3 T. It fits the decay, estimates iron concentration, checks data quality and refuses to grade unreliable data. Includes ROI drawings, acquisition guidance and references.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<meta name="description" content="Transparent, referenced calculator for liver and myocardial iron from multi-echo MRI at 1.5 T and 3 T. Runs entirely in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FerroQuant Bharat — MRI Iron Quantification Calculator</title>
+<meta name="description" content="Research MRI iron quantification: liver LIC and cardiac MIC from T2* signal decay, with published calibrations and quality control. For research and educational use.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<header><div class="wrap">
-<h1>FerroQuant Bharat <small class="ver">Version 3.3</small></h1>
-<p>An MRI-based liver and myocardial iron quantification platform. All measurements are processed in this browser and are not sent anywhere.</p>
-<nav aria-label="Sections">
-<a href="#calculator">Calculator</a><a href="#roi">ROI placement</a><a href="#acquisition">Acquisition</a><a href="#ranges">Reference ranges</a><a href="#methods">Methods</a><a href="#validation">Validation</a><a href="#faq">Help and FAQ</a><a href="#about">References and limits</a>
-</nav></div></header>
-<main class="wrap">
+<header>
+<nav>
+<a href="#calculator" class="logo">FerroQuant Bharat</a>
+<a href="#ref-ranges">Reference ranges</a>
+<a href="#methods">Methods</a>
+<a href="#validation">Validation</a>
+<a href="#faq">FAQ</a>
+<a href="#about">About</a>
+</nav>
+</header>
+<main>
 
-<section class="view" id="v-calculator">
-<div class="srcbar noprint">
-  <div class="seg big" role="group" aria-label="Data source"><label><input type="radio" name="src" id="src-real" value="real" checked><span>Analyze MRI measurements</span></label><label><input type="radio" name="src" id="src-demo" value="demo"><span>Explore sample data</span></label></div>
-  <p class="note">Research and educational use. Clinical validation pending. <a href="#validation">Results and limits</a></p>
-</div>
-<div id="demoBox" class="demo" hidden>
-  <h2>New to this calculator?</h2>
-  <p>Select a simulated example dataset to understand how MRI iron quantification works for different levels of iron overload. These examples are for educational purposes only and do not represent actual patients.</p>
-  <label for="example">Simulated dataset</label><select id="example"></select>
-  <p class="note" id="exnote"></p>
-</div>
-<ol class="stepper noprint" id="stepper">
-  <li data-step="1"><a href="#calculator" data-go="st1"><i>1</i><span><b>Study and scanner</b><small>Select organ, field strength and measurement type.</small><em></em></span></a></li>
-  <li data-step="2"><a href="#calculator" data-go="st2"><i>2</i><span><b>Enter MRI measurements</b><small>Type or paste TE and ROI values, or import a file.</small><em></em></span></a></li>
-  <li data-step="3"><a href="#calculator" data-go="st3"><i>3</i><span><b>Verify image quality</b><small>Complete the required quality checks.</small><em></em></span></a></li>
-  <li data-step="4"><a href="#calculator" data-go="st4"><i>4</i><span><b>Review results and generate report</b><small>View iron concentration, relaxation values and fitting quality.</small><em></em></span></a></li>
-</ol>
-<div class="bench">
-<div>
-  <h2 class="step" id="st1"><span>1</span>Study and scanner</h2>
-  <div class="two">
-    <div><span class="lab">Organ<b class="req" title="Required">*</b></span><div class="seg" role="radiogroup" aria-label="Organ, required"><label><input type="radio" name="organ" id="organ-liver" value="liver"><span>Liver</span></label><label><input type="radio" name="organ" id="organ-heart" value="heart"><span>Heart</span></label></div></div>
-    <div><label for="field">Scanner field strength<b class="req" title="Required">*</b></label><select id="field"><option value="" disabled selected>Choose…</option><option value="1.5">1.5 T</option><option value="3">3.0 T</option><option value="2.89">2.89 T (some Siemens "3 T")</option></select></div>
-  </div>
-  <span class="lab">Measurement type<b class="req" title="Required">*</b></span>
-  <div class="seg" role="group" aria-label="Measurement type"><label><input type="radio" name="mode" id="mode-signal" value="signal" checked><span>ROI signal intensities</span></label><label><input type="radio" name="mode" id="mode-map" value="map"><span>R2*/T2* map values</span></label></div>
-  <p class="note" style="margin-top:8px">Choose ROI signal intensities if you have measured signals at different echo times. Choose R2*/T2* map values if your scanner provides quantitative relaxation maps, such as Philips mDIXON Quant.</p>
-  <p class="note" id="mapPref" hidden><b>Preferred for the liver when available:</b> a fat- and noise-corrected R2* map from your scanner, as ESGAR/SAR 2023 recommends <a href="#ref-reeder2023">[Reeder]</a>.</p>
-  <p class="note"><b class="req">*</b> Required</p>
-  <details id="meta"><summary>Study details (optional)</summary>
-    <div class="two"><div><label for="label">Patient or study code</label><input type="text" id="label" maxlength="60"></div><div><label for="edate">Examination date</label><input type="date" id="edate"></div></div>
-    <div class="two"><div><label for="scanner">MRI manufacturer and model</label><input type="text" id="scanner" maxlength="60" list="scanners" placeholder="3 T MRI system"><datalist id="scanners"><option value="Philips Ingenia Elition X"><option value="Siemens MAGNETOM Vida"></datalist></div><div><label for="seq">Sequence name</label><input type="text" id="seq" maxlength="80" placeholder="m-FFE"></div></div>
-    <p class="note" id="scanNote"></p>
-  </details>
+<!-- ===== CALCULATOR SECTION ===== -->
+<section id="calculator" class="calc">
+<h2 class="sr-only">Calculator</h2>
 
-  <h2 class="step" id="st2"><span>2</span>Enter MRI measurements</h2>
-  <div id="signalBox">
-    <div id="entry">
-    <p>Enter the echo times (TE, in milliseconds) and corresponding mean ROI signal intensities obtained from your MRI workstation. You can enter the values manually, paste them from Excel, upload a CSV or Excel file, or import a screenshot of the ROI table.</p>
-    <p class="note"><b>Important:</b> Confirm that the correct organ and field strength have been selected before importing measurements.</p>
-    <p class="note"><b>Best choice:</b> if your MRI workstation can export the numbers, upload that CSV or Excel file. If it cannot, type them or import a screenshot of the table and check every value.</p>
-    <div class="drop noprint" id="drop">
-      <div class="three four"><button id="open">Upload CSV / Excel</button><button id="manual">Enter manually</button><button id="showpaste" aria-expanded="false">Paste from Excel</button><button id="openShot" aria-expanded="false">Import ROI screenshot (JPEG / PNG)</button></div>
-      <input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx" hidden>
-      <div id="pastebox" hidden><label for="paste">Copy the cells in Excel, then paste them here</label><textarea id="paste" rows="6" placeholder="TE (ms)&#9;ROI A&#9;ROI B&#9;ROI C"></textarea><button id="dopaste" class="main" style="margin-top:6px">Use these values</button></div>
-      <p class="note" style="margin:8px 0 0">You can also drop a file or picture here. More slices from the same series: <button id="openSlice" class="link">add another slice from a file</button></p>
-      <p class="note" id="ioMsg" role="status" style="margin:6px 0 0"></p></div>
-    <div id="reader" class="reader noprint" hidden></div>
-    <details><summary>How to photograph the MRI console for import</summary>
-      <p>Photograph <b>only the ROI data table</b> from the MRI console. Avoid capturing the entire console window, which includes anatomical images, graphs, toolbars and potentially identifiable patient information.</p>
-      <div class="illus" id="shotIllus"></div>
-      <p class="note">Use the crop tool after import to select just the data table if your photograph includes extra content. Multiple photographs covering overlapping echo ranges from the same series can be merged.</p>
-    </details>
-    <details><summary>How to prepare your Excel or CSV file</summary>
-      <p>Use one row per echo. The first column should contain the echo time in milliseconds. The subsequent columns should contain the corresponding mean ROI signal intensities.</p>
-      <div class="two fmt"><div><b>Heart — one ROI</b><table><thead><tr><th>TE (ms)</th><th>ROI A</th></tr></thead><tbody><tr><td>1.20</td><td>1200</td></tr><tr><td>2.20</td><td>1150</td></tr><tr><td>3.20</td><td>1100</td></tr></tbody></table></div><div><b>Liver — three ROIs</b><table><thead><tr><th>TE (ms)</th><th>ROI A</th><th>ROI B</th><th>ROI C</th></tr></thead><tbody><tr><td>1.20</td><td>1200</td><td>1300</td><td>1100</td></tr><tr><td>2.20</td><td>1100</td><td>1190</td><td>1010</td></tr><tr><td>3.20</td><td>1000</td><td>1080</td><td>930</td></tr></tbody></table></div></div>
-      <p class="note">These show the format only. They are not complete datasets: at least four echoes are needed. For several slices, name the columns S8 A, S8 B, S8 C, S9 A and so on. Accepted files: .csv and .xlsx.</p>
-      <p><b>Blank templates</b></p>
-      <div class="scroll"><table class="tpl"><tbody><tr><td>Heart, one ROI</td><td><a href="templates/Heart_ROI_Template.xlsx" download>Excel</a></td><td><a href="templates/Heart_ROI_Template.csv" download>CSV</a></td></tr><tr><td>Liver, three ROIs</td><td><a href="templates/Liver_ROI_Template.xlsx" download>Excel</a></td><td><a href="templates/Liver_ROI_Template.csv" download>CSV</a></td></tr><tr><td>Liver, two slices</td><td><a href="templates/Liver_Multislice_ROI_Template.xlsx" download>Excel</a></td><td><a href="templates/Liver_Multislice_ROI_Template.csv" download>CSV</a></td></tr></tbody></table></div>
-    </details>
+<!-- Stage indicator -->
+<div id="stages" class="stages" role="navigation" aria-label="Workflow stages">
+  <button class="stage active" data-stage="1"><span class="snum">1</span><span class="slabel">Study</span></button>
+  <button class="stage" data-stage="2"><span class="snum">2</span><span class="slabel">Import</span></button>
+  <button class="stage" data-stage="3"><span class="snum">3</span><span class="slabel">Verify</span></button>
+  <button class="stage" data-stage="4"><span class="snum">4</span><span class="slabel">Quality</span></button>
+  <button class="stage" data-stage="5"><span class="snum">5</span><span class="slabel">Results</span></button>
+</div>
+
+<!-- Persistent study summary bar -->
+<div id="studyBar" class="study-bar hidden">
+  <span id="barOrgan"></span>
+  <span id="barField"></span>
+  <span id="barType"></span>
+  <button class="bar-edit" id="barEdit" title="Change study settings">Edit</button>
+</div>
+
+<!-- ===== STAGE 1: Study Configuration ===== -->
+<div id="stage1" class="stage-panel">
+<h3>Study and scanner</h3>
+
+<fieldset class="card-row">
+  <legend>Organ <span class="req">*</span></legend>
+  <label class="organ-card" id="cardLiver">
+    <input type="radio" name="organ" value="liver" id="organ-liver">
+    <div class="card-body">
+      <svg class="card-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 28c1-10 8-16 18-17 8-1 14 3 8 14-4 7-10 11-16 11s-10-3-10-8z" fill="currentColor" opacity=".7"/></svg>
+      <span class="card-title">Liver</span>
+      <span class="card-desc">Hepatic iron concentration</span>
     </div>
-    <div class="hint"><p id="roiHelp"></p><p id="musNote">You will also need one paraspinal muscle signal for each slice. Enter it in step 3.</p><a href="#roi">Where should I draw the ROIs? View ROI placement guide.</a></div>
-    <div class="scroll"><table id="grid"></table></div>
-    <div class="ctl" id="ctl"><span>ROIs <button id="addR" aria-label="Add ROI">+</button><button id="delR" aria-label="Remove last ROI">−</button></span><span>Slices <button id="addS" aria-label="Add slice">+</button><button id="delS" aria-label="Remove last slice">−</button></span><span><label for="nE">Echoes</label> <button id="addE" aria-label="Add echo">+</button><button id="delE" aria-label="Remove last echo">−</button><input type="number" id="nE" min="1" max="40" aria-label="Number of echoes"></span><span><button id="undo" class="txt">Undo</button><button id="clear" class="txt">Clear all</button></span></div>
-    <div id="reasons"></div>
-    <div id="sum" role="status"></div>
+    <span class="card-check" aria-hidden="true">&#10003;</span>
+  </label>
+  <label class="organ-card" id="cardHeart">
+    <input type="radio" name="organ" value="heart" id="organ-heart">
+    <div class="card-body">
+      <svg class="card-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42s-16-10-16-22c0-6 4-10 8-10 3 0 6 2 8 5 2-3 5-5 8-5 4 0 8 4 8 10 0 12-16 22-16 22z" fill="currentColor" opacity=".7"/></svg>
+      <span class="card-title">Heart</span>
+      <span class="card-desc">Myocardial iron concentration</span>
+    </div>
+    <span class="card-check" aria-hidden="true">&#10003;</span>
+  </label>
+</fieldset>
+
+<fieldset class="field-row">
+  <legend>Scanner field strength <span class="req">*</span></legend>
+  <label class="field-btn"><input type="radio" name="field" value="1.5"><span>1.5 T</span></label>
+  <label class="field-btn"><input type="radio" name="field" value="3"><span>3.0 T</span></label>
+  <label class="field-btn"><input type="radio" name="field" value="2.89"><span>2.89 T</span></label>
+</fieldset>
+
+<fieldset class="type-row">
+  <legend>Measurement type <span class="req">*</span></legend>
+  <label class="type-btn"><input type="radio" name="mode" value="signal" id="mode-signal"><span>ROI signal intensities</span></label>
+  <label class="type-btn"><input type="radio" name="mode" value="map" id="mode-map"><span>R2*/T2* map values</span></label>
+  <p class="type-hint">Choose <strong>ROI signal intensities</strong> if you have measured signals at different echo times.<br>
+  Choose <strong>R2*/T2* map values</strong> if your scanner provides quantitative relaxation maps, such as Philips mDIXON Quant.</p>
+</fieldset>
+
+<div id="studyNote" class="study-note hidden"></div>
+
+<!-- Scanner and study metadata (compact layout) -->
+<details class="study-meta-panel">
+  <summary>Scanner and study details (optional)</summary>
+  <div class="meta-grid">
+    <label>Scanner <input type="text" id="scanner" placeholder="e.g. Siemens Vida 3T" autocomplete="off"></label>
+    <span id="scanNote" class="meta-note"></span>
+    <label>Sequence <input type="text" id="seq" placeholder="e.g. GRE multi-echo" autocomplete="off"></label>
+    <label>Institution <input type="text" id="inst" placeholder="Hospital or research site" autocomplete="off"></label>
+    <label>Referring doctor <input type="text" id="doc" placeholder="Name" autocomplete="off"></label>
+    <label>Patient / Study ID <input type="text" id="label" placeholder="For report header" autocomplete="off"></label>
+    <label>Exam date <input type="date" id="edate"></label>
   </div>
-  <div id="mapBox" hidden>
-    <div class="two"><div><label for="dkind">Values are</label><select id="dkind"><option value="" disabled selected>Choose…</option><option value="R2">R2* (s⁻¹)</option><option value="T2">T2* (ms)</option></select></div>
-    <div id="mapKindBox"><label for="mapKind">What made the map?</label><select id="mapKind"><option value="unknown">Not sure</option><option value="corrected">Fat- and noise-corrected R2* map</option><option value="magnitude">Other T2* or R2* map, or typed value</option></select></div></div>
-    <p class="note" id="mapNote"></p><p class="bad" id="unitNote">Choose R2* or T2* first. The wrong unit can make severe iron look normal.</p>
-    <div class="scroll"><table id="mgrid"></table></div>
-    <div class="row"><button id="mAdd">Add ROI</button><button id="mDel">Remove last ROI</button><button id="mUndo">Undo</button><button id="mClear">Clear all</button></div>
-    <div id="weightBox"><label for="weight">Average ROIs by</label><select id="weight"><option value="equal">Equal weight for each ROI</option><option value="area">ROI area</option></select></div>
-    <p class="hint"><a href="#roi">Where should I draw the ROIs? View ROI placement guide.</a></p>
+</details>
+
+<!-- Hidden state elements used by calculation engine -->
+<div hidden>
+  <!-- organ-liver, organ-heart, mode-signal, mode-map IDs are on the visible radios in stage 1 -->
+  <select id="field"><option value="">—</option><option value="1.5">1.5</option><option value="3">3</option><option value="2.89">2.89</option></select>
+  <select id="dkind"><option value="">—</option></select>
+  <select id="mapKind"><option value="unknown">unknown</option></select>
+  <select id="weight"><option value="equal">equal</option></select>
+  <select id="method"></select>
+  <select id="cal"></select>
+  <select id="conv"></select>
+  <input id="example" value="">
+  <span id="exnote"></span>
+  <div id="demoBox" hidden></div>
+  <div id="entry"></div>
+  <div id="meta"></div>
+  <div id="imgRow" hidden></div>
+  <div id="imgs"></div>
+  <div id="imgNote"></div>
+  <input type="radio" name="src" id="src-demo" value="demo">
+  <input type="radio" name="src" id="src-real" value="real" checked>
+  <input id="paste" type="hidden">
+  <button id="undo" disabled>Undo</button>
+  <button id="clear">Clear</button>
+  <div id="sum"></div>
+  <div id="out"></div>
+  <!-- label is the visible input in study-meta-panel -->
+  <div id="ioMsg"></div>
+  <!-- Grid manipulation buttons (engine needs these IDs) -->
+  <button id="addR">+ROI</button><button id="addS">+Slice</button>
+  <button id="delR">-ROI</button><button id="delS">-Slice</button>
+  <button id="addE">+Echo</button><button id="delE">-Echo</button>
+  <input id="nE" type="number" value="8">
+  <button id="mAdd">+Map</button><button id="mDel">-Map</button>
+  <div id="signalBox"></div>
+  <div id="mapBox"></div>
+  <div id="mapNote"></div>
+  <div id="mapKindBox"></div>
+  <div id="mapPref"></div>
+  <div id="methodRow"></div>
+  <div id="methodNow"></div>
+  <div id="methodNote"></div>
+  <div id="calNote"></div>
+  <div id="eqv"></div>
+  <div id="eqvRow"></div>
+  <div id="unitNote"></div>
+  <div id="weightBox"></div>
+  <div id="checkState"></div>
+  <div id="musNote"></div>
+  <div id="muErr"></div>
+  <div id="reasons"></div>
+  <div id="more"></div>
+  <div id="why"></div>
+  <div id="tip"></div>
+  <div id="roiHelp"></div>
+  <div id="barInfo"></div>
+  <div id="thumbs"></div>
+  <div id="mgrid"></div>
+  <div id="v-report" class="view"></div>
+  <div id="v-calculator" class="view on"></div>
+  <div id="v-ref-ranges" class="view"></div>
+  <div id="v-methods" class="view"></div>
+  <div id="v-validation" class="view"></div>
+  <div id="v-faq" class="view"></div>
+  <div id="v-about" class="view"></div>
+</div>
+
+<div class="stage-actions">
+  <button id="toStage2" class="btn-primary" disabled>Continue to Import</button>
+</div>
+</div>
+
+<!-- ===== STAGE 2: Import Measurements ===== -->
+<div id="stage2" class="stage-panel hidden">
+<h3>Enter MRI measurements</h3>
+<p class="stage-intro" id="importIntro">Enter the echo times and corresponding mean ROI signal intensities. You can enter the values manually, upload a file, or import a screenshot of the ROI table.</p>
+
+<div class="import-cards">
+  <button class="import-card" id="icManual">
+    <svg class="ic-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h14l6 6v18H6V4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 16h12M10 20h12M10 24h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span class="ic-title">Manual / Paste</span>
+    <span class="ic-desc">Type values or paste from Excel</span>
+  </button>
+  <button class="import-card" id="icFile">
+    <svg class="ic-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h14l6 6v18H6V4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14v8M11 19l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="ic-title">Upload File</span>
+    <span class="ic-desc">Excel (.xlsx) or CSV</span>
+  </button>
+  <button class="import-card" id="icPhoto">
+    <svg class="ic-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 6V4h8v2" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span class="ic-title">MRI Console Photo</span>
+    <span class="ic-desc">Import from JPEG / PNG screenshot</span>
+  </button>
+</div>
+
+<!-- Data entry workspace -->
+<div id="workspace" class="workspace hidden">
+  <!-- Paste area -->
+  <div id="pasteArea" class="paste-area hidden">
+    <textarea id="pasteBox" placeholder="Paste your data here. Each row: TE, then one or more ROI values, separated by tabs, commas or spaces.&#10;&#10;Example:&#10;1.2  784  739  469&#10;2.13 711  706  457&#10;3.06 663  628  409" rows="8"></textarea>
+    <div class="paste-actions">
+      <button id="pasteLoad" class="btn-secondary">Load pasted data</button>
+      <button id="pasteClear" class="btn-text">Clear</button>
+    </div>
   </div>
 
-  <div id="confBox"></div>
+  <!-- File drop zone -->
+  <div id="fileArea" class="file-area hidden">
+    <input type="file" id="fileInput" accept=".csv,.tsv,.xlsx,.xls" class="sr-only">
+    <label for="fileInput" class="drop-zone">
+      <svg class="dz-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 22V10M12 14l4-4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 20v6h20v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Drop a CSV or Excel file here, or click to browse</span>
+    </label>
+  </div>
 
-  <h2 class="step" id="st3"><span>3</span>Verify image quality <small id="checkState"></small></h2>
-  <p>Review the original MRI images and complete the following quality checks before generating a report. A good numerical fit alone does not guarantee an accurate iron measurement.</p>
-  <div id="checks"></div>
+  <!-- Photo import area -->
+  <div id="photoArea" class="photo-area hidden">
+    <input type="file" id="photoInput" accept="image/jpeg,image/png" multiple class="sr-only">
+    <label for="photoInput" class="drop-zone">
+      <svg class="dz-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Drop a photo of the MRI console ROI table, or click to browse</span>
+    </label>
+    <div id="ocrProgress" class="ocr-progress hidden">
+      <div class="ocr-bar"><div id="ocrFill" class="ocr-fill"></div></div>
+      <span id="ocrStatus">Reading...</span>
+    </div>
+  </div>
 
-  <h3>Fitting method</h3>
-  <p class="note" id="methodNow"></p>
-  <details><summary>Which fitting method should I choose?</summary>
-    <p>The method is set for you from the organ and measurement type. Change it only for a reason you can state.</p>
-    <ul class="tight"><li><b>Truncated exponential:</b> excludes late noise-dominated echoes when justified. Default for the heart.</li>
-    <li><b>Nonlinear monoexponential:</b> appropriate for adequately sampled, clean decay curves.</li>
-    <li><b>Constant offset:</b> models an apparent signal plateau; requires review.</li>
-    <li><b>Log-linear:</b> comparison with the original Philips Excel method.</li>
-    <li><b>Auto liver:</b> experimental adaptive fitting with additional quality safeguards. Default for liver ROI signals. It is called experimental because its adaptive model and safety limits still need phantom and patient validation.</li>
-    <li><b>Quantitative R2* maps:</b> preferred liver workflow when compatible confounder-corrected maps are available. No curve fitting is needed.</li></ul>
-    <p><b>Do not choose a method because it gives the highest R² or a preferred iron value.</b> Review the decay curve, residuals and source images.</p>
-    <p>At follow-up, keep the same acquisition, fitting method, calibration and field strength wherever feasible. <a href="#methods">Details of each method</a></p></details>
-  <details><summary>How does this compare with scanner software and published guidelines?</summary>
-    <p>The original Philips Excel workbook uses log-linear exponential regression. Philips StarQuant uses monoexponential fitting with noise-floor correction (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12145509/">published software comparison</a>), while Philips mDIXON Quant incorporates multipeak fat modeling with water-fat separation and R2* estimation. This website does not reproduce any scanner's own algorithm.</p>
-    <p>The ESGAR/SAR consensus led by Scott Reeder recommends confounder-corrected R2* methods that account for fat and noise-related bias for liver iron quantification <a href="#ref-reeder2023">[Reeder]</a>.</p>
-    <p>For conventional ROI signal data, this calculator provides magnitude-based fitting methods, which cannot correct for fat. When compatible fat- and noise-corrected R2* maps are available, a field-specific map calibration may be used.</p>
-    <p><a href="#methods">Methods</a> · <a href="#about">References</a></p></details>
-  <details id="settings"><summary>Advanced fitting and calibration settings</summary>
-    <div id="methodRow" style="margin-bottom:10px"><label for="method">Fitting method</label><select id="method"></select><div class="note" id="methodNote" style="margin:5px 0 0"></div></div>
-    <div class="two"><div><label for="cal">Primary calibration</label><select id="cal"></select></div><div><label for="conv">3 T to 1.5 T conversion</label><select id="conv"><option value="storey">Storey 2007 (default)</option><option value="alam">Alam 2016</option></select></div></div>
-    <p class="note" id="calNote"></p>
+  <!-- The reader / OCR verification workspace -->
+  <div id="reader" class="reader hidden"></div>
+
+  <!-- Data table -->
+  <div id="dataTable" class="data-table-wrap hidden">
+    <div class="dt-toolbar">
+      <span id="dtSummary" class="dt-summary"></span>
+      <div class="dt-actions">
+        <button id="dtSort" class="btn-text" title="Sort rows by echo time">Sort by TE</button>
+        <button id="dtAddRow" class="btn-text">+ Row</button>
+        <button id="dtAddCol" class="btn-text">+ ROI</button>
+        <button id="dtUndo" class="btn-text" disabled>Undo</button>
+        <button id="dtClear" class="btn-text">Clear all</button>
+      </div>
+    </div>
+    <div class="dt-scroll">
+      <table id="grid" class="grid" role="grid">
+        <thead id="gridHead"></thead>
+        <tbody id="gridBody"></tbody>
+      </table>
+    </div>
+    <div id="dtIssues" class="dt-issues hidden"></div>
+  </div>
+
+  <!-- How-to guides -->
+  <details class="help-panel">
+    <summary>How to photograph the MRI console for import</summary>
+    <div id="shotGuide" class="shot-guide"></div>
+  </details>
+  <details class="help-panel">
+    <summary>How to prepare your Excel or CSV file</summary>
+    <p>Export the ROI statistics table from your MRI workstation as a CSV or Excel file. The first column should contain echo times in milliseconds, and subsequent columns the mean ROI signal intensities. A header row is optional. If present, it may contain column titles such as TE, ROI A, ROI B, etc.</p>
+  </details>
+  <details class="help-panel" id="roiGuidePanel">
+    <summary>Where should I draw the ROIs?</summary>
+    <div id="roiGuide"></div>
   </details>
 </div>
-<div id="res">
-  <h2 class="step" id="st4"><span>4</span>Review results and generate report</h2>
-  <div id="out" aria-live="polite"></div>
-  <div id="act" class="noprint">
-    <p>For a quick summary, click Generate Report. For individual ROI results, fitting curves and detailed quality assessment, select Technical Report.</p>
-    <button class="main gen" data-x="clinical" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg>Generate Report</button>
-    <div class="three"><button data-x="technical" disabled>Technical Report</button><button data-x="xlsx" disabled>Export Excel</button><button data-x="csv" disabled>Export CSV</button></div>
-    <p class="note" id="why" role="status"></p>
-    <details id="repOpt"><summary>Report options</summary>
-      <div class="two"><div><label for="inst">Institution</label><input type="text" id="inst" maxlength="100"></div><div><label for="doc">Reporting radiologist</label><input type="text" id="doc" maxlength="80"></div></div>
-      <label class="check" id="eqvRow"><input type="checkbox" id="eqv"> <span>Include equivalent 1.5 T values <button type="button" class="i" data-tip="eqv" aria-label="About equivalent 1.5 T values">i</button></span></label>
-      <div id="imgRow"><label for="imgs">Add ROI screenshots to the technical report (PNG or JPEG, up to 6)</label><input type="file" id="imgs" accept="image/png,image/jpeg" multiple><p class="note" id="imgNote">Images stay on this device. Remove any patient name burned into the picture first.</p><div id="thumbs"></div></div>
-    </details>
+
+<div class="stage-actions">
+  <button id="backTo1" class="btn-text">&larr; Study config</button>
+  <button id="toStage3" class="btn-primary" disabled>Continue to Verify</button>
+</div>
+</div>
+
+<!-- ===== STAGE 3: Verify Measurements ===== -->
+<div id="stage3" class="stage-panel hidden">
+<h3>Verify measurements</h3>
+
+<!-- Confirmation panel -->
+<div id="confPanel" class="conf-panel">
+  <div class="conf-summary">
+    <span class="conf-organ" id="confOrgan"></span>
+    <span class="conf-field" id="confField"></span>
+    <span class="conf-type" id="confType"></span>
   </div>
-  <div id="more"></div>
-  <p class="quick noprint"><a href="#roi">ROI placement</a><a href="#acquisition">Acquisition instructions</a><a href="#methods">Fitting guidance</a><a href="#ranges">Reference ranges</a><a href="#about">Scientific references</a></p>
+  <label class="conf-check" id="confLabel">
+    <input type="checkbox" id="confBox">
+    <span id="confText">I confirm that these measurements are from the <strong id="confO2"></strong>, acquired at <strong id="confF2"></strong>.</span>
+  </label>
+</div>
+
+<!-- Validation summary -->
+<div id="valSummary" class="val-summary hidden">
+  <span id="valIcon" class="val-icon"></span>
+  <span id="valText"></span>
+  <button id="valNext" class="btn-text hidden">Next issue &rarr;</button>
+</div>
+
+<!-- Verified data table (read-only view with validation colors) -->
+<div id="verifyTable" class="data-table-wrap hidden">
+  <div class="dt-scroll">
+    <table id="vgrid" class="grid vgrid" role="grid">
+      <thead id="vgridHead"></thead>
+      <tbody id="vgridBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stage-actions">
+  <button id="backTo2" class="btn-text">&larr; Edit measurements</button>
+  <button id="toStage4" class="btn-primary" disabled>Continue to Quality Check</button>
 </div>
 </div>
-<div class="basis"><h2>Scientific basis and references</h2><ol id="keyrefs"></ol><p><a href="#about">View all references</a> · <a href="#methods">View methods</a></p></div>
+
+<!-- ===== STAGE 4: Quality Control ===== -->
+<div id="stage4" class="stage-panel hidden">
+<h3>Verify image quality</h3>
+<p class="stage-intro"><span id="qcCount"></span> Review the original MRI images and complete the following quality checks before generating a report. A good numerical fit alone does not guarantee an accurate iron measurement.</p>
+
+<div id="checks" class="checks"></div>
+
+<div id="fittingPanel" class="fitting-panel">
+  <div id="modes"></div>
+</div>
+
+<div class="stage-actions">
+  <button id="backTo3" class="btn-text">&larr; Verify measurements</button>
+  <button id="toStage5" class="btn-primary" disabled>See Results</button>
+</div>
+</div>
+
+<!-- ===== STAGE 5: Results and Reporting ===== -->
+<div id="stage5" class="stage-panel hidden">
+<h3>Results</h3>
+
+<div id="res" class="res"></div>
+
+<div id="reportActions" class="report-actions hidden">
+  <button id="genReport" class="btn-primary">Generate Report</button>
+  <button id="genTech" class="btn-secondary">Technical Report</button>
+  <button id="expXlsx" class="btn-secondary">Export Excel</button>
+  <button id="expCsv" class="btn-secondary">Export CSV</button>
+</div>
+
+<div id="report" class="report hidden"></div>
+
+<div class="stage-actions">
+  <button id="backTo4" class="btn-text">&larr; Quality checks</button>
+  <button id="newStudy" class="btn-secondary">New Study</button>
+</div>
+</div>
+
 </section>
 
-<section class="view" id="v-report"><div class="row noprint"><button id="repBack">Back to calculator</button><button id="repCopy">Copy Report</button><button id="repPrint">Print</button><button id="repPdf" class="main">Save as PDF</button><button id="repSave">Download as web page</button></div><p class="note noprint">To save a PDF, choose <b>Save as PDF</b> as the printer in the window that opens. Check every value against the images before copying a report into your reporting system.</p><div id="report"></div></section>
-
-<section class="view" id="v-roi">
-<h2>Where to draw the ROIs</h2>
-<h3 style="margin-top:0">Liver</h3>
-<div class="illus"><figure id="il1"></figure><figure id="il2"></figure></div>
-<div class="cols"><div>
-<ul>
-<li><b>Where:</b> right lobe, on an axial slice through the center of the liver. Use three separate areas, for example anterior (segment V or VIII), lateral, and posterior (VI or VII).</li>
-<li><b>How many:</b> three, each as large as fits in clean tissue. The biopsy calibration used here averaged three such ROIs (anterior, mid/lateral, posterior) <a href="#ref-garbowski2014">[Garbowski]</a>. ESGAR/SAR found one large ROI per segment improved reader agreement <a href="#ref-reeder2023">[Reeder]</a>.</li>
-<li><b>Size:</b> about 2–3 cm² each is a practical target, not a published requirement. Larger is better if the tissue is clean.</li>
-<li><b>Left lobe:</b> not required. Heart motion and stomach gas often spoil it.</li>
-</ul></div><div>
-<ul>
-<li><b>Avoid:</b> vessels, bile ducts, lesions, the liver edge (stay about 1 cm inside), the lung and bowel interface, and motion ghosts.</li>
-<li><b>Same place on every echo:</b> draw on an early echo, where the liver is bright and vessels are easy to see, then copy to all echoes. Check the last echo used too.</li>
-<li><b>Fit first, then average:</b> fit each ROI, then average R2*. Averaging signals first hides a bad ROI and mixes different decay rates.</li>
-<li><b>Patchy iron:</b> if ROIs differ by more than 20%, recheck placement. If the difference is real, report the range as well as the mean.</li>
-<li><b>Whole-liver segmentation:</b> reasonable on a fat-corrected R2* map with vessels removed, but not yet widely available.</li>
-</ul></div></div>
-<h3>Heart</h3>
-<div class="illus"><figure id="il3"></figure><figure id="il4"></figure></div>
-<div class="cols"><div><ul>
-<li><b>Where:</b> the middle of the interventricular septum, on one mid-ventricular short-axis slice at papillary-muscle level.</li>
-<li><b>How many:</b> one curved ROI covering most of the septal wall. In 12 explanted hearts, septal measurements represented the whole heart well <a href="#ref-carpenter2011">[Carpenter]</a>.</li>
-<li><b>Other segments:</b> not needed for grading. The published thresholds are for the septum.</li></ul></div><div><ul>
-<li><b>Avoid:</b> blood on both sides (leave a thin margin), the points where the right ventricle joins, epicardial fat, and the walls next to lung or cardiac veins, where T2* is falsely short.</li>
-<li><b>Motion:</b> discard the scan if the septum moves between echoes or breathing ghosts cross it.</li>
-<li><b>Black blood helps:</b> dark blood makes the septal edge easier to see and reduces contamination.</li></ul></div></div>
-<p class="note">Original schematics drawn for this project. They are not to scale and are not taken from any publication.</p>
-</section>
-
-<section class="view" id="v-acquisition">
-<h2>How to acquire the data</h2>
-<p>If the first echo is too late, no fitting method can recover the lost signal. For severe iron, the first echo time matters more than anything else on this page.</p>
-<div class="scroll"><table id="acq"></table></div>
-<div class="cols"><div>
-<h3>If severe liver iron is likely</h3>
-<ol><li>Prefer 1.5 T. ESGAR/SAR says 1.5 T may be preferred here, because R2* roughly doubles at 3 T.</li><li>Bring the first echo and the spacing as far below 1 ms as the scanner allows: raise bandwidth, use partial echo, and reduce matrix before giving up echo time.</li><li>If signal is still gone by the second or third echo, use an ultrashort-TE sequence or an R2-based method.</li></ol>
-<h3>Example: first echo 1.4 ms, spacing 1.05 ms, at 3 T</h3>
-<p>This first echo is longer than the under-1 ms recommendation. In simulation with good signal it works down to a T2* of about 2–2.5 ms at 3 T (LIC about 6–8 mg/g by the default route). Below that, results are refused. It suits normal to mildly loaded livers, not suspected severe iron.</p></div><div>
-<h3>Fat and water</h3>
-<p>Fat makes the signal oscillate with echo time. ESGAR/SAR prefers fat-corrected complex R2* mapping. In-phase-only echoes (4.6 ms apart at 1.5 T, 2.3 ms at 3 T) reduce the effect but are too far apart for high iron. This calculator uses magnitude ROI values and cannot correct for fat; it can only warn.</p>
-<h3>Vendor sequence names</h3>
-<ul><li><b>Philips:</b> multi-echo FFE (mFFE, mTFE); mDIXON Quant for R2* maps.</li><li><b>Siemens:</b> multi-echo GRE; T2* in MyoMaps; q-Dixon in LiverLab.</li><li><b>GE:</b> multi-echo GRE (StarMap); IDEAL IQ for R2* maps.</li></ul><p class="note">Names vary by software release. Confirm on your scanner. Export uninterpolated, unfiltered magnitude images with the same scaling for every echo.</p></div></div>
-</section>
-
-<section class="view" id="v-ranges">
+<!-- ===== REFERENCE RANGES ===== -->
+<section id="ref-ranges">
 <h2>Reference ranges</h2>
-<p>Liver grades come from iron concentration. Heart grades come from T2* measured at the scanner's own field strength. The two are never interchangeable.</p>
 <div id="ranges"></div>
 </section>
 
-<section class="view" id="v-methods">
-<h2>How the numbers are calculated</h2>
-<p>R2* in s⁻¹ is 1000 divided by T2* in ms. Everything else rests on the published studies below.</p>
-<h3>Calibrations and conversions</h3><div class="scroll"><table id="eqs"></table></div>
-<p><b>Which liver calibration?</b> The report uses one primary calibration.</p>
-<ul><li><b>ROI signals: Garbowski.</b> It was calibrated against biopsy with magnitude images and truncated fitting, similar to the data this page fits. At 3 T it needs the Storey conversion, measured in few patients.</li>
-<li><b>Fat- and noise-corrected R2* maps: Hernando.</b> It gives a direct calibration for each field strength from 207 people, against an R2 MRI method, not biopsy. Used on ROI signals it is <b>not</b> automatically more accurate, and the page says so.</li></ul>
-<p><b>Not established:</b> no human tissue calibration of heart iron exists at 3 T. MIC at 3 T is therefore an estimate through conversion.</p>
-<h3>Philips reference workbook</h3>
-<p>The Philips reference Excel workbook provided for comparison uses log-linear exponential regression. Published literature describes Philips StarQuant as using monoexponential fitting with noise-floor correction (<a href="#ref-tipirneni2025">Tipirneni-Sajja 2025</a>, Table 3).</p>
-<p><b>Independence statement.</b> FerroQuant Bharat independently implements mathematical fitting and published iron calibration methods. It does not reproduce or claim equivalence to any manufacturer's proprietary algorithm.</p>
-<h3>Why values are sometimes converted to 1.5 T</h3>
-<p>T2* and R2* depend on field strength. The Garbowski (liver) and Carpenter (heart) equations were made from 1.5 T measurements, so 3 T values are converted before those equations are applied. A direct calibration for the field, such as Hernando for compatible liver R2* maps, needs no conversion.</p>
-<ul><li>Equivalent 1.5 T values are calculated, not measured.</li><li>Conversion does not make a 3 T scan equal to a validated 1.5 T scan.</li><li>Reporting them is optional.</li></ul>
-<h3>How the liver Auto method works</h3>
-<ol><li><b>Look for a plateau</b> from the last echo backward, so early echoes cannot be mistaken for it.</li>
-<li><b>No plateau:</b> fit one exponential to every valid echo.</li>
-<li><b>Plateau supported by the data:</b> add it to the model, S = √[(S₀·exp(−TE·R2*))² + P²]. No echoes are discarded.</li>
-<li><b>Test for known faults:</b> clipped first echoes, a signal step, one odd echo, a slowly decaying part such as a vessel, and decay that is faster than an exponential.</li>
-<li><b>Give a plausible range</b> of every R2* the signal allows, including an undetected plateau.</li>
-<li><b>Compare with muscle.</b> The fitted signal at TE = 0 should not be far below muscle. If it is, most liver signal was lost before the first echo.</li>
-<li><b>Refuse a grade</b> if fewer than four echoes rise clearly above the plateau, the first echo comes too late, or the range is too wide.</li></ol>
-<p>The highest R² is never used to choose a model: a model with an extra parameter almost always scores higher, even when it is wrong. "Plateau" means what the signal does. It is not a measurement of noise.</p>
-<h3>Liver fitting methods</h3><div class="scroll"><table id="fits"></table></div>
-<h3>Heart</h3><p>Default: truncated nonlinear monoexponential fitting, with the published myocardial truncation rule <a href="#ref-he2008">[He 2008</a>, <a href="#ref-he2013">2013]</a>, graded on measured T2*. The calculation is unchanged from version 2.0.0. See also the SCMR post-processing recommendations <a href="#ref-schulzmenger2020">[Schulz-Menger]</a>.</p><p><b>Evidence at 1.5 T is established:</b> the rule, the iron calibration and the 20 and 10 ms limits all come from 1.5 T. <b>At 3 T it is adapted for research:</b> the same rule is applied, and the 12 and 5.5 ms limits were derived from 1.5 T.</p>
-<h3>Quality checks</h3><p>Most values are provisional: they were chosen for this tool by simulation and need clinical validation.</p><div class="scroll"><table id="qct"></table></div><details><summary>Heart and legacy checks</summary><div class="scroll"><table id="qch"></table></div></details>
-<h3>What the plausible range includes</h3><p>Random error, disagreement between ROIs, and small faults that cannot be seen. It is wide on clean scans, holding the true value in nearly all of them, but it does <b>not</b> cover vessels in the ROI or calibration error, which can be larger: in the liver biopsy study the 95% interval of the first constant alone was 87–115%.</p>
+<!-- ===== METHODS ===== -->
+<section id="methods">
+<h2>Methods</h2>
+
+<h3>ROI placement guidance</h3>
+<div class="illus-row"><div id="il1"></div><div id="il2"></div><div id="il3"></div><div id="il4"></div></div>
+<div id="shotIllus"></div>
+
+<h3>Recommended acquisition parameters</h3>
+<table id="acq" class="ref-table"></table>
+
+<h3>Equations</h3>
+<table id="eqs" class="ref-table"></table>
+
+<h3>Fitting methods</h3>
+<table id="fits" class="ref-table"></table>
+
+<h3>Quality checks</h3>
+<table id="qct" class="ref-table"></table>
+<table id="qch" class="ref-table"></table>
 </section>
 
-<section class="view" id="v-validation">
-<h2>What has been tested, and what has not</h2>
+<!-- ===== VALIDATION ===== -->
+<section id="validation">
+<h2>Validation</h2>
 <div id="val"></div>
 </section>
 
-<section class="view" id="v-faq">
-<h2>Help and FAQ</h2>
-<h3 style="margin-top:0">Five steps</h3>
-<ol><li>Choose organ, field strength and measurement type.</li><li>Type, paste or upload the measurements. Check slice and ROI names, then confirm organ and field strength.</li><li>Look at the images and answer the quality checks.</li><li>Read the measurement quality before the number. Red means no grade may be reported.</li><li>Press Generate Report, then copy it, print it or save it as PDF.</li></ol>
-<p>To practice first, choose <b>Explore sample data</b> at the top of the calculator.</p>
-<h3>Blank report templates (PDF)</h3><p>Fillable on screen, for writing a report by hand.</p>
-<div class="row"><a class="btn" href="templates/Liver_iron_short_report.pdf" download>Liver report</a><a class="btn" href="templates/Liver_iron_full_report.pdf" download>Liver, detailed</a><a class="btn" href="templates/Heart_iron_short_report.pdf" download>Heart report</a><a class="btn" href="templates/Heart_iron_full_report.pdf" download>Heart, detailed</a></div>
-<div id="faq"></div>
+<!-- ===== FAQ ===== -->
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<div id="faqContent"></div>
 </section>
 
-<section class="view" id="v-about">
-<h2>Limits of use</h2>
-<div class="warnline"><b>For research and education.</b> This is not a medical device and has no regulatory clearance. It does not diagnose. Clinical decisions need a qualified clinician, a locally validated protocol and the patient's full picture.</div>
-<h3>Unresolved scientific limits</h3>
-<ul>
-<li>No human tissue calibration of myocardial iron at 3 T exists.</li>
-<li>The default 3 T liver route relies on a conversion measured in 14 patients, with some measurements left out as outliers.</li>
-<li>Truncated magnitude fitting at 3 T has not been validated against biopsy.</li>
-<li>The liver Auto method has been tested in simulation only.</li>
-<li>The truncation rule was developed for the heart at 1.5 T. Its use in the liver and at 3 T is an extension.</li>
-<li>Vessels in an ROI can make iron look lower. In simulation, about 17% of results from ROIs containing a vessel were still wrong by more than 20%. This is why ROI placement must be confirmed on the images.</li><li>Several faults in one ROI, or slow signal drift between echoes, are often missed.</li><li>Noise cannot be measured from ROI means. The "apparent floor" may be noise, vessels, fat or motion.</li>
-<li>Most quality thresholds are provisional.</li>
-<li>Fibrosis, inflammation and fat can change R2* without a change in iron.</li></ul>
-<h3>References</h3><ol id="refs"></ol>
-<h3>Version history</h3><div class="scroll"><table id="hist"></table></div>
-<h3>Privacy</h3><p>There are no cookies, analytics or external scripts. The page's security policy blocks it from sending data anywhere. Nothing is stored: closing the tab erases your data.</p>
+<!-- ===== ABOUT ===== -->
+<section id="about">
+<h2>About and limitations</h2>
+<div id="refs"></div>
+<div id="keyrefs"></div>
+<h3>Change history</h3>
+<div id="hist"></div>
+<p id="ver"></p>
 </section>
+
 </main>
-<footer><div class="wrap"><p class="fname">FerroQuant Bharat</p><p>An MRI-based liver and myocardial iron quantification platform. <span id="ver"></span></p><p>Developed by Durgesh K. Dwivedi | For research and educational use</p><p>FerroQuant Bharat — Educational and research use only. Not independently validated or approved as a diagnostic medical device. Results require verification by a qualified professional.</p><p><a href="#validation">Validation status</a> · <a href="#about">References and limits</a> · <a href="https://github.com/durgeshdwivedi01/mri-iron-quantification-calculator">Source code and Excel workbook</a></p></div></footer>
-<div class="toast" id="toast" role="status"></div><div id="tip" role="tooltip" hidden></div>
-<script src="assets/engine.js"></script><script src="assets/liver-auto.js"></script><script src="assets/exam.js"></script><script src="assets/data.js"></script><script src="assets/io.js"></script><script src="assets/illus.js"></script><script src="assets/content.js"></script><script src="assets/reader-model.js"></script>
+<div id="toast" class="toast"></div>
+<footer>
+<p>Developed by Durgesh K. Dwivedi | For research and educational use</p>
+</footer>
+
+<script src="assets/engine.js"></script>
+<script src="assets/liver-auto.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/io.js"></script>
 <script src="assets/reader.js"></script>
 <script src="assets/reader-ui.js"></script>
+<script src="assets/illus.js"></script>
+<script src="assets/content.js"></script>
+<script src="assets/exam.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
