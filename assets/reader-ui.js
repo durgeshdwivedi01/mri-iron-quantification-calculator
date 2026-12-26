@@ -6,10 +6,10 @@ window.IronReaderUI = function (app) {
   let shots = [], tabs = {}, cur = 0, run = 0, busy = false, uid = 0, sel = null, drag = null, row = null;
   const panel = $('reader'), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : /o$/.test(w) ? 'es' : 's'), letter = i => String.fromCharCode(65 + i % 26), numOk = (s, zero) => /^\s*\d+(\.\d+)?\s*$/.test(s) && (zero || parseFloat(s) > 0), val = s => /^\s*\d+(\.\d+)?\s*$/.test(String(s)) ? parseFloat(s) : NaN;
   const slices = () => [...new Set(shots.map(s => s.slice))], open = () => !panel.hidden;
-  function close() { run++; shots = []; tabs = {}; cur = 0; busy = false; sel = null; said = ['', 0]; wide(false); panel.hidden = true; panel.innerHTML = ''; $('openShot').setAttribute('aria-expanded', 'false'); }
+  function close() { run++; shots = []; tabs = {}; cur = 0; busy = false; sel = null; said = ['', 0]; wide(false); panel.hidden = true; panel.innerHTML = ''; const os = $('openShot'); if (os) os.setAttribute('aria-expanded', 'false'); }
   /* The picture and the table need room side by side. */
-  const wide = on => { const b = panel.closest('.bench'); if (b) b.classList.toggle('wide', on); };
-  function show() { if (!open()) { panel.hidden = false; wide(true); $('openShot').setAttribute('aria-expanded', 'true'); } draw(); }
+  const wide = on => { const b = panel.closest('.workspace') || panel.closest('.bench'); if (b) b.classList.toggle('wide', on); };
+  function show() { if (!open()) { panel.hidden = false; wide(true); const os = $('openShot'); if (os) os.setAttribute('aria-expanded', 'true'); } draw(); }
 
   /* ---------- pictures ---------- */
   async function add(files) {
@@ -114,6 +114,6 @@ window.IronReaderUI = function (app) {
     if (blank) P.notes.push(pl(blank, 'cell') + ' left blank because no value was confirmed.'); /* A row cut off in one picture is no problem when the next picture shows it. */
     const ends = (last, re) => Object.keys(tabs).some(z => { const L = shots.filter(s => s.slice === z && s.res && s.res.rows.length), e = s => { const a = s.res.rows.map(r => val(r.te.v)).filter(Number.isFinite); return last ? Math.max(...a) : -Math.min(...a); }, b = L.sort((x, y) => e(y) - e(x))[0]; return b && b.res.notes.some(n => re.test(n)); }); if (ends(true, /bottom was not read/)) P.notes.push('The last picture ends in a partly hidden row, so later echoes may be missing.'); if (ends(false, /top was not read/)) P.notes.push('The first picture starts with a partly hidden row, so earlier echoes may be missing.'); const n = shots.length; close(); app.use(P, 'Screenshot import (' + pl(n, 'picture') + '), ' + (hand ? 'corrected and ' : '') + 'confirmed by the user');
   }
-  $('openShot').onclick = () => { if (open()) return close(); show(); $('rdAdd').focus(); };
-  return { close, add, open, changed: () => { if (open() && shots.length) { unconfirm(); draw(); } }, SAY };
+  /* v3.4: no openShot button — the import card triggers show() externally */
+  return { close, add, open, show, changed: () => { if (open() && shots.length) { unconfirm(); draw(); } }, SAY };
 };

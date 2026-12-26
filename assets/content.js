@@ -4,7 +4,7 @@
   const E = IronEngine, X = IronExam, LA = LiverAuto, D = IronData, $ = i => document.getElementById(i), f = (v, d = 1) => v.toFixed(d);
   const R = k => `<a href="#ref-${k}">${D.REFS[k][0].split(' ')[0]} ${D.REFS[k][2].match(/(19|20)\d\d/)[0]}</a>`, tbl = (h, r) => `<thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
   const sup = s => s.replace(/\^(−[\d.]+)/g, '<sup>$1</sup>'), COL = { normal: '#2f9e6e', borderline: '#a8b545', mild: '#e0a030', moderate: '#d06a2c', severe: '#9c2a1c' }; window.IronColors = COL; window.IronSup = sup;
-  $('il1').innerHTML = IronIllus.liverGood; $('il2').innerHTML = IronIllus.liverBad; $('il3').innerHTML = IronIllus.heartGood; $('il4').innerHTML = IronIllus.heartBad;
+  if ($('il1')) $('il1').innerHTML = IronIllus.liverGood; if ($('il2')) $('il2').innerHTML = IronIllus.liverBad; if ($('il3')) $('il3').innerHTML = IronIllus.heartGood; if ($('il4')) $('il4').innerHTML = IronIllus.heartBad;
   if ($('shotIllus')) $('shotIllus').innerHTML = IronIllus.shotBad + IronIllus.shotGood;
 
   $('acq').innerHTML = tbl(['', 'Liver, 1.5 T', 'Liver, 3 T', 'Heart, 1.5 T', 'Heart, 3 T'], [
@@ -75,8 +75,8 @@
     ['Does it work offline?', 'Yes. Download the repository and open index.html.'],
     ['Which units does LIC use?', 'Milligrams of iron per gram of dry liver. Multiply by 17.9 for µmol/g.']
   ];
-  $('faq').innerHTML = '<h3>Questions</h3>' + faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+  ($('faqContent') || $('faq')).innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
   $('refs').innerHTML = Object.entries(D.REFS).map(([k, r]) => `<li id="ref-${k}">${r[0]} ${r[1]} <i>${r[2]}</i>.${r[3] ? ` <a href="https://doi.org/${r[3]}">doi:${r[3]}</a>` : ''}</li>`).join('');
   $('keyrefs').innerHTML = ['reeder2023', 'hernando2023', 'garbowski2014', 'carpenter2011', 'storey2007', 'schulzmenger2020'].map(k => { const r = D.REFS[k]; return `<li>${r[0]} ${r[1]} <i>${r[2]}</i>. <a href="https://doi.org/${r[3]}">doi:${r[3]}</a></li>`; }).join('');
-  $('hist').innerHTML = tbl(['Version', 'Date', 'Changes'], D.HISTORY); $('ver').textContent = 'Version 3.3 (liver Auto 3.1, heart engine ' + E.VERSION + ').';
+  $('hist').innerHTML = tbl(['Version', 'Date', 'Changes'], D.HISTORY); $('ver').textContent = 'Version 3.4 (liver Auto 3.1, heart engine ' + E.VERSION + ').';
 })();
