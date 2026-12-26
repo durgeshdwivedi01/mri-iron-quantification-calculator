@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FerroQuant Bharat — MRI Iron Quantification Calculator</title>
+<meta name="description" content="Research MRI iron quantification: liver LIC and cardiac MIC from T2* signal decay, with published calibrations and quality control. For research and educational use.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header>
+<nav>
+<a href="#calculator" class="logo">FerroQuant Bharat</a>
+<a href="#ref-ranges">Reference ranges</a>
+<a href="#methods">Methods</a>
+<a href="#validation">Validation</a>
+<a href="#faq">FAQ</a>
+<a href="#about">About</a>
+</nav>
+</header>
+<main>
+
+<!-- ===== CALCULATOR SECTION ===== -->
+<section id="calculator" class="calc">
+<h2 class="sr-only">Calculator</h2>
+
+<!-- Stage indicator -->
+<div id="stages" class="stages" role="navigation" aria-label="Workflow stages">
+  <button class="stage active" data-stage="1"><span class="snum">1</span><span class="slabel">Study</span></button>
+  <button class="stage" data-stage="2"><span class="snum">2</span><span class="slabel">Import</span></button>
+  <button class="stage" data-stage="3"><span class="snum">3</span><span class="slabel">Verify</span></button>
+  <button class="stage" data-stage="4"><span class="snum">4</span><span class="slabel">Quality</span></button>
+  <button class="stage" data-stage="5"><span class="snum">5</span><span class="slabel">Results</span></button>
+</div>
+
+<!-- Persistent study summary bar -->
+<div id="studyBar" class="study-bar hidden">
+  <span id="barOrgan"></span>
+  <span id="barField"></span>
+  <span id="barType"></span>
+  <button class="bar-edit" id="barEdit" title="Change study settings">Edit</button>
+</div>
+
+<!-- ===== STAGE 1: Study Configuration ===== -->
+<div id="stage1" class="stage-panel">
+<h3>Study and scanner</h3>
+
+<fieldset class="card-row">
+  <legend>Organ <span class="req">*</span></legend>
+  <label class="organ-card" id="cardLiver">
+    <input type="radio" name="organ" value="liver" id="organ-liver">
+    <div class="card-body">
+      <svg class="card-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 28c1-10 8-16 18-17 8-1 14 3 8 14-4 7-10 11-16 11s-10-3-10-8z" fill="currentColor" opacity=".7"/></svg>
+      <span class="card-title">Liver</span>
+      <span class="card-desc">Hepatic iron concentration</span>
+    </div>
+    <span class="card-check" aria-hidden="true">&#10003;</span>
+  </label>
+  <label class="organ-card" id="cardHeart">
+    <input type="radio" name="organ" value="heart" id="organ-heart">
+    <div class="card-body">
+      <svg class="card-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42s-16-10-16-22c0-6 4-10 8-10 3 0 6 2 8 5 2-3 5-5 8-5 4 0 8 4 8 10 0 12-16 22-16 22z" fill="currentColor" opacity=".7"/></svg>
+      <span class="card-title">Heart</span>
+      <span class="card-desc">Myocardial iron concentration</span>
+    </div>
+    <span class="card-check" aria-hidden="true">&#10003;</span>
+  </label>
+</fieldset>
+
+<fieldset class="field-row">
+  <legend>Scanner field strength <span class="req">*</span></legend>
+  <label class="field-btn"><input type="radio" name="field" value="1.5"><span>1.5 T</span></label>
+  <label class="field-btn"><input type="radio" name="field" value="3"><span>3.0 T</span></label>
+  <label class="field-btn"><input type="radio" name="field" value="2.89"><span>2.89 T</span></label>
+</fieldset>
+
+<fieldset class="type-row">
+  <legend>Measurement type <span class="req">*</span></legend>
+  <label class="type-btn"><input type="radio" name="mode" value="signal" id="mode-signal"><span>ROI signal intensities</span></label>
+  <label class="type-btn"><input type="radio" name="mode" value="map" id="mode-map"><span>R2*/T2* map values</span></label>
+  <p class="type-hint">Choose <strong>ROI signal intensities</strong> if you have measured signals at different echo times.<br>
+  Choose <strong>R2*/T2* map values</strong> if your scanner provides quantitative relaxation maps, such as Philips mDIXON Quant.</p>
+</fieldset>
+
+<div id="studyNote" class="study-note hidden"></div>
+
+<!-- Scanner and study metadata (compact layout) -->
+<details class="study-meta-panel">
+  <summary>Scanner and study details (optional)</summary>
+  <div class="meta-grid">
+    <label>Scanner <input type="text" id="scanner" placeholder="e.g. Siemens Vida 3T" autocomplete="off"></label>
+    <span id="scanNote" class="meta-note"></span>
+    <label>Sequence <input type="text" id="seq" placeholder="e.g. GRE multi-echo" autocomplete="off"></label>
+    <label>Institution <input type="text" id="inst" placeholder="Hospital or research site" autocomplete="off"></label>
+    <label>Referring doctor <input type="text" id="doc" placeholder="Name" autocomplete="off"></label>
+    <label>Patient / Study ID <input type="text" id="label" placeholder="For report header" autocomplete="off"></label>
+    <label>Exam date <input type="date" id="edate"></label>
+  </div>
+</details>
+
+<!-- Hidden state elements used by calculation engine -->
+<div hidden>
+  <!-- organ-liver, organ-heart, mode-signal, mode-map IDs are on the visible radios in stage 1 -->
+  <select id="field"><option value="">—</option><option value="1.5">1.5</option><option value="3">3</option><option value="2.89">2.89</option></select>
+  <select id="dkind"><option value="">—</option></select>
+  <select id="mapKind"><option value="unknown">unknown</option></select>
+  <select id="weight"><option value="equal">equal</option></select>
+  <select id="method"></select>
+  <select id="cal"></select>
+  <select id="conv"></select>
+  <input id="example" value="">
+  <span id="exnote"></span>
+  <div id="demoBox" hidden></div>
+  <div id="entry"></div>
+  <div id="meta"></div>
+  <div id="imgRow" hidden></div>
+  <div id="imgs"></div>
+  <div id="imgNote"></div>
+  <input type="radio" name="src" id="src-demo" value="demo">
+  <input type="radio" name="src" id="src-real" value="real" checked>
+  <input id="paste" type="hidden">
+  <button id="undo" disabled>Undo</button>
+  <button id="clear">Clear</button>
+  <div id="sum"></div>
+  <div id="out"></div>
+  <!-- label is the visible input in study-meta-panel -->
+  <div id="ioMsg"></div>
+  <!-- Grid manipulation buttons (engine needs these IDs) -->
+  <button id="addR">+ROI</button><button id="addS">+Slice</button>
+  <button id="delR">-ROI</button><button id="delS">-Slice</button>
+  <button id="addE">+Echo</button><button id="delE">-Echo</button>
+  <input id="nE" type="number" value="8">
+  <button id="mAdd">+Map</button><button id="mDel">-Map</button>
+  <div id="signalBox"></div>
+  <div id="mapBox"></div>
+  <div id="mapNote"></div>
+  <div id="mapKindBox"></div>
+  <div id="mapPref"></div>
+  <div id="methodRow"></div>
+  <div id="methodNow"></div>
+  <div id="methodNote"></div>
+  <div id="calNote"></div>
+  <div id="eqv"></div>
+  <div id="eqvRow"></div>
+  <div id="unitNote"></div>
+  <div id="weightBox"></div>
+  <div id="checkState"></div>
+  <div id="musNote"></div>
+  <div id="muErr"></div>
+  <div id="reasons"></div>
+  <div id="more"></div>
+  <div id="why"></div>
+  <div id="tip"></div>
+  <div id="roiHelp"></div>
+  <div id="barInfo"></div>
+  <div id="thumbs"></div>
+  <div id="mgrid"></div>
+  <div id="v-report" class="view"></div>
+  <div id="v-calculator" class="view on"></div>
+  <div id="v-ref-ranges" class="view"></div>
+  <div id="v-methods" class="view"></div>
+  <div id="v-validation" class="view"></div>
+  <div id="v-faq" class="view"></div>
+  <div id="v-about" class="view"></div>
+</div>
+
+<div class="stage-actions">
+  <button id="toStage2" class="btn-primary" disabled>Continue to Import</button>
+</div>
+</div>
+
+<!-- ===== STAGE 2: Import Measurements ===== -->
+<div id="stage2" class="stage-panel hidden">
+<h3>Enter MRI measurements</h3>
+<p class="stage-intro" id="importIntro">Enter the echo times and corresponding mean ROI signal intensities. You can enter the values manually, upload a file, or import a screenshot of the ROI table.</p>
+
+<div class="import-cards">
+  <button class="import-card" id="icManual">
+    <svg class="ic-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h14l6 6v18H6V4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 16h12M10 20h12M10 24h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span class="ic-title">Manual / Paste</span>
+    <span class="ic-desc">Type values or paste from Excel</span>
+  </button>
+  <button class="import-card" id="icFile">
+    <svg class="ic-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h14l6 6v18H6V4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14v8M11 19l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="ic-title">Upload File</span>
+    <span class="ic-desc">Excel (.xlsx) or CSV</span>
+  </button>
+  <button class="import-card" id="icPhoto">
+    <svg class="ic-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 6V4h8v2" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span class="ic-title">MRI Console Photo</span>
+    <span class="ic-desc">Import from JPEG / PNG screenshot</span>
+  </button>
+</div>
+
+<!-- Data entry workspace -->
+<div id="workspace" class="workspace hidden">
+  <!-- Paste area -->
+  <div id="pasteArea" class="paste-area hidden">
+    <textarea id="pasteBox" placeholder="Paste your data here. Each row: TE, then one or more ROI values, separated by tabs, commas or spaces.&#10;&#10;Example:&#10;1.2  784  739  469&#10;2.13 711  706  457&#10;3.06 663  628  409" rows="8"></textarea>
+    <div class="paste-actions">
+      <button id="pasteLoad" class="btn-secondary">Load pasted data</button>
+      <button id="pasteClear" class="btn-text">Clear</button>
+    </div>
+  </div>
+
+  <!-- File drop zone -->
+  <div id="fileArea" class="file-area hidden">
+    <input type="file" id="fileInput" accept=".csv,.tsv,.xlsx,.xls" class="sr-only">
+    <label for="fileInput" class="drop-zone">
+      <svg class="dz-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 22V10M12 14l4-4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 20v6h20v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Drop a CSV or Excel file here, or click to browse</span>
+    </label>
+  </div>
+
+  <!-- Photo import area -->
+  <div id="photoArea" class="photo-area hidden">
+    <input type="file" id="photoInput" accept="image/jpeg,image/png" multiple class="sr-only">
+    <label for="photoInput" class="drop-zone">
+      <svg class="dz-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Drop a photo of the MRI console ROI table, or click to browse</span>
+    </label>
+    <div id="ocrProgress" class="ocr-progress hidden">
+      <div class="ocr-bar"><div id="ocrFill" class="ocr-fill"></div></div>
+      <span id="ocrStatus">Reading...</span>
+    </div>
+  </div>
+
+  <!-- The reader / OCR verification workspace -->
+  <div id="reader" class="reader hidden"></div>
+
+  <!-- Data table -->
+  <div id="dataTable" class="data-table-wrap hidden">
+    <div class="dt-toolbar">
+      <span id="dtSummary" class="dt-summary"></span>
+      <div class="dt-actions">
+        <button id="dtSort" class="btn-text" title="Sort rows by echo time">Sort by TE</button>
+        <button id="dtAddRow" class="btn-text">+ Row</button>
+        <button id="dtAddCol" class="btn-text">+ ROI</button>
+        <button id="dtUndo" class="btn-text" disabled>Undo</button>
+        <button id="dtClear" class="btn-text">Clear all</button>
+      </div>
+    </div>
+    <div class="dt-scroll">
+      <table id="grid" class="grid" role="grid">
+        <thead id="gridHead"></thead>
+        <tbody id="gridBody"></tbody>
+      </table>
+    </div>
+    <div id="dtIssues" class="dt-issues hidden"></div>
+  </div>
+
+  <!-- How-to guides -->
+  <details class="help-panel">
+    <summary>How to photograph the MRI console for import</summary>
+    <div id="shotGuide" class="shot-guide"></div>
+  </details>
+  <details class="help-panel">
+    <summary>How to prepare your Excel or CSV file</summary>
+    <p>Export the ROI statistics table from your MRI workstation as a CSV or Excel file. The first column should contain echo times in milliseconds, and subsequent columns the mean ROI signal intensities. A header row is optional. If present, it may contain column titles such as TE, ROI A, ROI B, etc.</p>
+  </details>
+  <details class="help-panel" id="roiGuidePanel">
+    <summary>Where should I draw the ROIs?</summary>
+    <div id="roiGuide"></div>
+  </details>
+</div>
+
+<div class="stage-actions">
+  <button id="backTo1" class="btn-text">&larr; Study config</button>
+  <button id="toStage3" class="btn-primary" disabled>Continue to Verify</button>
+</div>
+</div>
+
+<!-- ===== STAGE 3: Verify Measurements ===== -->
+<div id="stage3" class="stage-panel hidden">
+<h3>Verify measurements</h3>
+
+<!-- Confirmation panel -->
+<div id="confPanel" class="conf-panel">
+  <div class="conf-summary">
+    <span class="conf-organ" id="confOrgan"></span>
+    <span class="conf-field" id="confField"></span>
+    <span class="conf-type" id="confType"></span>
+  </div>
+  <label class="conf-check" id="confLabel">
+    <input type="checkbox" id="confBox">
+    <span id="confText">I confirm that these measurements are from the <strong id="confO2"></strong>, acquired at <strong id="confF2"></strong>.</span>
+  </label>
+</div>
+
+<!-- Validation summary -->
+<div id="valSummary" class="val-summary hidden">
+  <span id="valIcon" class="val-icon"></span>
+  <span id="valText"></span>
+  <button id="valNext" class="btn-text hidden">Next issue &rarr;</button>
+</div>
+
+<!-- Verified data table (read-only view with validation colors) -->
+<div id="verifyTable" class="data-table-wrap hidden">
+  <div class="dt-scroll">
+    <table id="vgrid" class="grid vgrid" role="grid">
+      <thead id="vgridHead"></thead>
+      <tbody id="vgridBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stage-actions">
+  <button id="backTo2" class="btn-text">&larr; Edit measurements</button>
+  <button id="toStage4" class="btn-primary" disabled>Continue to Quality Check</button>
+</div>
+</div>
+
+<!-- ===== STAGE 4: Quality Control ===== -->
+<div id="stage4" class="stage-panel hidden">
+<h3>Verify image quality</h3>
+<p class="stage-intro"><span id="qcCount"></span> Review the original MRI images and complete the following quality checks before generating a report. A good numerical fit alone does not guarantee an accurate iron measurement.</p>
+
+<div id="checks" class="checks"></div>
+
+<div id="fittingPanel" class="fitting-panel">
+  <div id="modes"></div>
+</div>
+
+<div class="stage-actions">
+  <button id="backTo3" class="btn-text">&larr; Verify measurements</button>
+  <button id="toStage5" class="btn-primary" disabled>See Results</button>
+</div>
+</div>
+
+<!-- ===== STAGE 5: Results and Reporting ===== -->
+<div id="stage5" class="stage-panel hidden">
+<h3>Results</h3>
+
+<div id="res" class="res"></div>
+
+<div id="reportActions" class="report-actions hidden">
+  <button id="genReport" class="btn-primary">Generate Report</button>
+  <button id="genTech" class="btn-secondary">Technical Report</button>
+  <button id="expXlsx" class="btn-secondary">Export Excel</button>
+  <button id="expCsv" class="btn-secondary">Export CSV</button>
+</div>
+
+<div id="report" class="report hidden"></div>
+
+<div class="stage-actions">
+  <button id="backTo4" class="btn-text">&larr; Quality checks</button>
+  <button id="newStudy" class="btn-secondary">New Study</button>
+</div>
+</div>
+
+</section>
+
+<!-- ===== REFERENCE RANGES ===== -->
+<section id="ref-ranges">
+<h2>Reference ranges</h2>
+<div id="ranges"></div>
+</section>
+
+<!-- ===== METHODS ===== -->
+<section id="methods">
+<h2>Methods</h2>
+
+<h3>ROI placement guidance</h3>
+<div class="illus-row"><div id="il1"></div><div id="il2"></div><div id="il3"></div><div id="il4"></div></div>
+<div id="shotIllus"></div>
+
+<h3>Recommended acquisition parameters</h3>
+<table id="acq" class="ref-table"></table>
+
+<h3>Equations</h3>
+<table id="eqs" class="ref-table"></table>
+
+<h3>Fitting methods</h3>
+<table id="fits" class="ref-table"></table>
+
+<h3>Quality checks</h3>
+<table id="qct" class="ref-table"></table>
+<table id="qch" class="ref-table"></table>
+</section>
+
+<!-- ===== VALIDATION ===== -->
+<section id="validation">
+<h2>Validation</h2>
+<div id="val"></div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<div id="faqContent"></div>
+</section>
+
+<!-- ===== ABOUT ===== -->
+<section id="about">
+<h2>About and limitations</h2>
+<div id="refs"></div>
+<div id="keyrefs"></div>
+<h3>Change history</h3>
+<div id="hist"></div>
+<p id="ver"></p>
+</section>
+
+</main>
+<div id="toast" class="toast"></div>
+<footer>
+<p>Developed by Durgesh K. Dwivedi | For research and educational use</p>
+</footer>
+
+<script src="assets/engine.js"></script>
+<script src="assets/liver-auto.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/io.js"></script>
+<script src="assets/reader.js"></script>
+<script src="assets/reader-ui.js"></script>
+<script src="assets/illus.js"></script>
+<script src="assets/content.js"></script>
+<script src="assets/exam.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
