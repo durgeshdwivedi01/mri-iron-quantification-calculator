@@ -30,9 +30,39 @@ if (typeof IronColors === 'undefined') {
       b.classList.toggle('active', i + 1 === n);
     });
     updateStages();
+    if (n === 3) populateVerify();
     if (n === 4) { modes(); checks(); calc(); }
     if (n === 5) calc();
     window.scrollTo(0, 0);
+  }
+  function populateVerify() {
+    const o = radio('organ'), f = $('field').value, map = mapMode();
+    if ($('confOrgan')) $('confOrgan').textContent = o ? cap(o) : '—';
+    if ($('confField')) $('confField').textContent = f ? fieldT(f) + ' T' : '—';
+    if ($('confType')) $('confType').textContent = map ? 'R2*/T2* map values' : 'Signal intensities';
+    if ($('confO2')) $('confO2').textContent = o ? cap(o) : '[organ]';
+    if ($('confF2')) $('confF2').textContent = f ? fieldT(f) + ' T' : '[field strength]';
+    const vt = $('verifyTable'), vh = $('vgridHead'), vb = $('vgridBody'), vs = $('valSummary');
+    if (!vt || !vh || !vb) return;
+    if (map) {
+      const rows = S.map.filter(x => x.value !== '');
+      if (!rows.length) { vt.classList.add('hidden'); return; }
+      vt.classList.remove('hidden');
+      vh.innerHTML = '<tr><th>Slice</th><th>ROI</th><th class="n">Value</th><th class="n">SD</th></tr>';
+      vb.innerHTML = rows.map(x => '<tr><td>' + esc(x.slice) + '</td><td>' + esc(x.id) + '</td><td class="n">' + esc(x.value) + '</td><td class="n">' + esc(x.sd || '') + '</td></tr>').join('');
+    } else {
+      const te = S.te, rois = S.rois.filter(x => x.s.some(v => String(v).trim() !== ''));
+      if (!te.some(v => String(v).trim() !== '') || !rois.length) { vt.classList.add('hidden'); return; }
+      vt.classList.remove('hidden');
+      vh.innerHTML = '<tr><th class="n">Echo</th><th class="n">TE (ms)</th>' + rois.map(x => '<th class="n">' + esc(x.slice) + ' ' + esc(x.id) + '</th>').join('') + '</tr>';
+      vb.innerHTML = te.map((t, i) => { if (String(t).trim() === '' && rois.every(x => String(x.s[i]).trim() === '')) return ''; return '<tr><td class="n">' + (i + 1) + '</td><td class="n">' + esc(t) + '</td>' + rois.map(x => '<td class="n">' + esc(x.s[i]) + '</td>').join('') + '</tr>'; }).join('');
+    }
+    if (vs) {
+      const te = S.te.map(IO.num).filter(v => v > 0), R = S.rois.filter(x => x.s.some(v => String(v).trim() !== ''));
+      vs.classList.remove('hidden');
+      $('valIcon').textContent = te.length && R.length ? '✓' : '⚠';
+      $('valText').textContent = te.length && R.length ? pl(te.length, 'echo') + ', ' + pl(R.length, 'ROI') + '. TE range: ' + Math.min(...te).toFixed(2) + ' – ' + Math.max(...te).toFixed(2) + ' ms.' : 'No valid measurements imported yet.';
+    }
   }
   function updateStages() {
     const o = radio('organ'), f = $('field').value, map = mapMode();
@@ -343,7 +373,7 @@ if (typeof IronColors === 'undefined') {
   /* Stage navigation buttons */
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-goto]');
-    if (btn) { goStage(+btn.dataset.goto); return; }
+    if (btn) { if (btn.dataset.goto === 'new') start(); else goStage(+btn.dataset.goto); return; }
   });
 
   ['scanner', 'inst', 'doc'].forEach(i => $(i).addEventListener('input', () => { $('report').innerHTML = ''; if (now) now = setup(); $('scanNote').textContent = /siemens|vida|prisma|skyra/i.test($('scanner').value) ? 'Some Siemens "3T" scanners run at 2.89 T. Check with your physicist, and choose 2.89 T above if yours does.' : PRIV; }));
