@@ -1,9 +1,8 @@
 /* Fallback: re-execute content.js if its IIFE did not run during page load */
 if (typeof IronColors === 'undefined') {
-  var _xhr = new XMLHttpRequest();
-  _xhr.open('GET', 'assets/content.js', false);
-  _xhr.send();
-  if (_xhr.status === 200) (new Function(_xhr.responseText))();
+  var _s = document.createElement('script');
+  _s.src = 'assets/content.js';
+  document.head.appendChild(_s);
 }
 (function () {
   'use strict';
